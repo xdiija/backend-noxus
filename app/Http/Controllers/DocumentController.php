@@ -44,7 +44,7 @@ class DocumentController extends Controller
 
         abort_unless(
             isset(self::OWNER_OPTION_SERVICES[$type]),
-            400,
+            422,
             'Tipo de vínculo inválido.'
         );
 

@@ -6,6 +6,9 @@ services:
             dockerfile: Dockerfile
         restart: unless-stopped
         working_dir: /var/www/
+        environment:
+            # Workers do PHP-FPM (docker/php/zz-pool.conf). 5 = linha de base dos testes de carga.
+            PHP_FPM_MAX_CHILDREN: ${PHP_FPM_MAX_CHILDREN:-16}
         volumes:
             - ./:/var/www
         depends_on:
@@ -36,6 +39,8 @@ services:
             MYSQL_USER: ${DB_USERNAME:-username}
         volumes:
             - ./.docker/mysql/dbdata:/var/lib/mysql
+            # Cria o banco dos testes (noxus_testing) na primeira inicialização.
+            - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
         ports:
             - "3388:3306"
         networks:

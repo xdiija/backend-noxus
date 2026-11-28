@@ -132,7 +132,7 @@ class HealthRecordTest extends TestCase
 
         $this->actingAs($admin, 'api')
             ->postJson("/api/animals/{$animal->id}/health-records", [])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonValidationErrors(['type', 'event_date']);
     }
 

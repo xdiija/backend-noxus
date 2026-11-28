@@ -16,3 +16,6 @@ yarn-error.log
 /.docker
 /__ignore
 __notes.txt
+/coverage
+.env.loadtest-backup
+.env.production

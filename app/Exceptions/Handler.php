@@ -24,7 +24,9 @@ class Handler extends ExceptionHandler
      * @var array<int, class-string<\Throwable>>
      */
     protected $dontReport = [
-        //
+        // Regra de negócio violada é erro esperado do cliente (vira 4xx),
+        // não falha do servidor: não vai para o log.
+        BusinessRuleException::class,
     ];
 
     /**
@@ -48,13 +50,22 @@ class Handler extends ExceptionHandler
         });
     }
 
+    /**
+     * Toda rota da API responde em JSON (401, 403, 404, 422…), mesmo quando o
+     * cliente não envia `Accept: application/json` (ex.: curl, k6).
+     */
+    protected function shouldReturnJson($request, Throwable $e): bool
+    {
+        return $request->is('api/*') || parent::shouldReturnJson($request, $e);
+    }
+
     public function render($request, Throwable $exception)
     {
         if ($exception instanceof ValidationException) {
             return response()->json([
                 'message' => 'Erro na validação dos dados.',
                 'errors' => $exception->errors()
-            ], 400);
+            ], 422);
         }
 
         if ($exception instanceof BusinessRuleException) {

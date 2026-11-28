@@ -92,7 +92,7 @@ class KennelStayTest extends TestCase
                 'animal_id' => $animal->id,
                 'entry_date' => '2026-06-02',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.animal_id.0', 'Este animal já possui uma alocação ativa em canil.');
     }
 
@@ -107,7 +107,7 @@ class KennelStayTest extends TestCase
                 'animal_id' => $this->makeAnimal($org, 'Mia')->id,
                 'entry_date' => '2026-06-02',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.kennel_id.0', 'Este canil já atingiu sua capacidade máxima.');
     }
 
@@ -121,7 +121,7 @@ class KennelStayTest extends TestCase
                 'animal_id' => $this->makeAnimal($org, 'Rex')->id,
                 'entry_date' => '2026-06-01',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.kennel_id.0', 'Este canil está em manutenção e não pode receber animais.');
     }
 
@@ -158,7 +158,7 @@ class KennelStayTest extends TestCase
                 'animal_id' => $animal->id,
                 'entry_date' => '2026-06-01',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.animal_id.0', 'Este animal está em um lar temporário. Encerre essa estadia antes de alocá-lo em um canil.');
     }
 
@@ -174,7 +174,7 @@ class KennelStayTest extends TestCase
                 'animal_id' => $animal->id,
                 'entry_date' => '2026-06-01',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.animal_id.0', 'O status atual do animal não permite alocação em canil.');
     }
 
@@ -204,7 +204,7 @@ class KennelStayTest extends TestCase
 
         $this->actingAs($admin, 'api')
             ->putJson("/api/kennels/{$kennel->id}/stays/{$stay->id}/close", ['exit_date' => '2026-06-12'])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.id.0', 'Esta alocação já foi encerrada.');
     }
 
@@ -216,7 +216,7 @@ class KennelStayTest extends TestCase
 
         $this->actingAs($admin, 'api')
             ->putJson("/api/kennels/{$kennel->id}/stays/{$stay->id}/close", ['exit_date' => '2026-06-01'])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.exit_date.0', 'A data de saída não pode ser anterior à data de entrada.');
     }
 
@@ -254,7 +254,7 @@ class KennelStayTest extends TestCase
                 'animal_id' => $animal->id,
                 'entry_date' => '2026-06-02',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.id.0', 'Esta alocação já foi encerrada.');
     }
 
@@ -302,7 +302,7 @@ class KennelStayTest extends TestCase
                 'kennel_id' => $kennel->id,
                 'date' => '2026-06-10',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.kennel_id.0', 'O animal já está neste canil.');
     }
 
@@ -319,7 +319,7 @@ class KennelStayTest extends TestCase
                 'kennel_id' => $kennelB->id,
                 'date' => '2026-06-10',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.kennel_id.0', 'Este canil já atingiu sua capacidade máxima.');
     }
 

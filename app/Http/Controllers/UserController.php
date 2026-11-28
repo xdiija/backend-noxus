@@ -67,7 +67,7 @@ class UserController extends Controller
         } catch (InvalidPasswordChangeException $e) {
             return response()->json([
                 'errors' => [$e->field => $e->getMessage()],
-            ], 400);
+            ], 422);
         }
     }
 

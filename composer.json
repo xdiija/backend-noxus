@@ -36,6 +36,11 @@
         }
     },
     "scripts": {
+        "test": "@php vendor/bin/phpunit",
+        "test:coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d pcov.enabled=1 vendor/bin/phpunit --coverage-html coverage/html --coverage-clover coverage/clover.xml --coverage-text --only-summary-for-coverage-text"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

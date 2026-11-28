@@ -19,6 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | API Rate Limit
+    |--------------------------------------------------------------------------
+    |
+    | Requisições por minuto permitidas para cada usuário (ou IP, sem login)
+    | nas rotas /api. 0 desliga o limite — usado apenas no ambiente de testes
+    | de carga (scripts/loadtest-env.sh), para medir a API e não o limitador.
+    |
+    */
+
+    'api_rate_limit' => (int) env('API_RATE_LIMIT', 60),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
@@ -192,7 +205,6 @@ return [
          */
         App\Providers\AppServiceProvider::class,
         App\Providers\AuthServiceProvider::class,
-        // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
 

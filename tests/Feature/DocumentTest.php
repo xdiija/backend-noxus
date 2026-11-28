@@ -122,13 +122,13 @@ class DocumentTest extends TestCase
     {
         [, $admin] = $this->orgWithAdmin();
 
-        // The exception handler maps ValidationException to HTTP 400.
+        // The exception handler maps ValidationException to HTTP 422.
         $this->actingAs($admin, 'api')
             ->post('/api/documents', [
                 'file' => UploadedFile::fake()->create('exame.pdf', 100, 'application/pdf'),
                 'documentable_id' => 1,
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.documentable_type.0', 'Informe o tipo de vínculo do documento.');
     }
 
@@ -228,7 +228,7 @@ class DocumentTest extends TestCase
             ->post('/api/documents', [
                 'file' => UploadedFile::fake()->create('script.sh', 10, 'application/x-sh'),
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath(
                 'errors.file.0',
                 'O arquivo deve ser PDF, imagem (JPEG/PNG/WEBP) ou documento (DOC/DOCX/ODT/XLS/XLSX).'
@@ -260,7 +260,7 @@ class DocumentTest extends TestCase
         // Unknown owner types are rejected.
         $this->actingAs($admin, 'api')
             ->getJson('/api/documents/owner-options?type=invoice')
-            ->assertStatus(400);
+            ->assertStatus(422);
     }
 
     // ---- helpers ---------------------------------------------------------

@@ -16,7 +16,6 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BreedController;
-use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DonationController;
@@ -35,7 +34,6 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SpeciesController;
-use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SurgeryController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\UserController;
@@ -79,24 +77,6 @@ Route::prefix('menus')->middleware('auth')->controller(MenuController::class)->g
     Route::post('/', 'store')->middleware('check.permissions:menus,create');
     Route::put('/{id}/status', 'changeStatus')->middleware('check.permissions:menus,update');
     Route::delete('/{id}', 'destroy')->middleware('check.permissions:menus,update');
-});
-
-Route::prefix('customers')->middleware('auth')->controller(CustomerController::class)->group(function () {
-    Route::get('/', 'index')->middleware('check.permissions:customers,view');
-    Route::get('/{id}', 'show')->middleware('check.permissions:customers,view');
-    Route::put('/{id}', 'update')->middleware('check.permissions:customers,update');
-    Route::post('/', 'store')->middleware('check.permissions:customers,create');
-    Route::put('/{id}/status', 'changeStatus')->middleware('check.permissions:customers,update');
-    Route::delete('/{id}', 'destroy')->middleware('check.permissions:customers,update');
-});
-
-Route::prefix('suppliers')->middleware('auth')->controller(SupplierController::class)->group(function () {
-    Route::get('/', 'index')->middleware('check.permissions:suppliers,view');
-    Route::get('/{id}', 'show')->middleware('check.permissions:suppliers,view');
-    Route::put('/{id}', 'update')->middleware('check.permissions:suppliers,update');
-    Route::post('/', 'store')->middleware('check.permissions:suppliers,create');
-    Route::put('/{id}/status', 'changeStatus')->middleware('check.permissions:suppliers,update');
-    Route::delete('/{id}', 'destroy')->middleware('check.permissions:suppliers,update');
 });
 
 /*

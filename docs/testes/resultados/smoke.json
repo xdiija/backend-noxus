@@ -1,0 +1,1039 @@
+{
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "path": "::consultar animais",
+        "id": "c2f2e79ab9264b883fda3ee7a47d3e4b",
+        "groups": [],
+        "checks": [
+            {
+              "name": "listar: status 200",
+              "path": "::consultar animais::listar: status 200",
+              "id": "0f1bced7f51e95877b5be3cc228f319c",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "listar: página com animais",
+              "path": "::consultar animais::listar: página com animais",
+              "id": "eed2c1b05c7e420dd0f993802d1bfb70",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "listar: página certa",
+              "path": "::consultar animais::listar: página certa",
+              "id": "5105e641b061923d25fbe98542733721",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "consultar: status 200",
+              "path": "::consultar animais::consultar: status 200",
+              "id": "b79ecce39e6772274f41e854d3446314",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "fails": 0,
+              "name": "consultar: animal pedido",
+              "path": "::consultar animais::consultar: animal pedido",
+              "id": "795a0d64113dcb03f8dd07088b5ccc9e",
+              "passes": 30
+            },
+            {
+              "name": "buscar: status 200",
+              "path": "::consultar animais::buscar: status 200",
+              "id": "80dabc0a93007d40955c10f2fcf3addf",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "fails": 0,
+              "name": "buscar: só o status pedido",
+              "path": "::consultar animais::buscar: só o status pedido",
+              "id": "f86d83f14cec0baf2455332142c2be79",
+              "passes": 30
+            }
+          ],
+        "name": "consultar animais"
+      },
+      {
+        "id": "0fc360a88be5cbf90658d6184f0e53b2",
+        "groups": [],
+        "checks": [
+            {
+              "name": "criar: status 201",
+              "path": "::cadastrar, editar e excluir::criar: status 201",
+              "id": "7b0999103e4a7edca3e4ee097aed6016",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "criar: devolve o id",
+              "path": "::cadastrar, editar e excluir::criar: devolve o id",
+              "id": "15e6a00d6b7be0db12e4459716644fcd",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "passes": 30,
+              "fails": 0,
+              "name": "criar: grava o nome",
+              "path": "::cadastrar, editar e excluir::criar: grava o nome",
+              "id": "162b0c042f031778a3ab6c1b19230409"
+            },
+            {
+              "name": "atualizar: status 200",
+              "path": "::cadastrar, editar e excluir::atualizar: status 200",
+              "id": "f96ee8b75f73de166b3fcab1066977d8",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "atualizar: nome novo",
+              "path": "::cadastrar, editar e excluir::atualizar: nome novo",
+              "id": "633f92b1fcbf0b58dfcb0e1f9635dd6b",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "id": "b08b5c8a0ced245efc024fb4340b180f",
+              "passes": 30,
+              "fails": 0,
+              "name": "atualizar: castrado",
+              "path": "::cadastrar, editar e excluir::atualizar: castrado"
+            },
+            {
+              "id": "905c2bcf022f7821dbb00f1d3e70e23f",
+              "passes": 30,
+              "fails": 0,
+              "name": "excluir: status 204",
+              "path": "::cadastrar, editar e excluir::excluir: status 204"
+            },
+            {
+              "name": "excluir: animal some (404)",
+              "path": "::cadastrar, editar e excluir::excluir: animal some (404)",
+              "id": "1afa051a3af17848ccc372936d07d307",
+              "passes": 30,
+              "fails": 0
+            }
+          ],
+        "name": "cadastrar, editar e excluir",
+        "path": "::cadastrar, editar e excluir"
+      }
+    ],
+    "checks": []
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "p(90)",
+      "p(95)",
+      "p(99)",
+      "max"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 64253.467205
+  },
+  "metrics": {
+    "http_req_duration{op:read}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 12.75176,
+        "med": 34.4840315,
+        "p(90)": 48.99262930000001,
+        "p(95)": 51.856701550000004,
+        "p(99)": 54.404254200000004,
+        "max": 54.949323,
+        "avg": 32.938430791666676
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{name:GET /animals/{id}}": {
+      "contains": "time",
+      "values": {
+        "max": 45.546717,
+        "avg": 33.863155266666666,
+        "min": 21.935024,
+        "med": 34.037881,
+        "p(90)": 41.112897,
+        "p(95)": 44.053867999999994,
+        "p(99)": 45.494441020000004
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      },
+      "type": "trend"
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 2,
+        "min": 2,
+        "max": 2
+      }
+    },
+    "http_req_duration{op:write}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 34.4124245,
+        "p(90)": 52.87159860000001,
+        "p(95)": 57.304837549999995,
+        "p(99)": 62.38492733999999,
+        "max": 68.032862,
+        "avg": 36.02299263333334,
+        "min": 20.06541
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.014582221198156678,
+        "min": 0.004398,
+        "med": 0.009378,
+        "p(90)": 0.014281,
+        "p(95)": 0.0185742,
+        "p(99)": 0.2742752800000009,
+        "max": 0.382488
+      }
+    },
+    "vus_max": {
+      "contains": "default",
+      "values": {
+        "value": 2,
+        "min": 2,
+        "max": 2
+      },
+      "type": "gauge"
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 51.70227800000001,
+        "p(95)": 56.56313439999998,
+        "p(99)": 89.39281228000006,
+        "max": 106.781907,
+        "avg": 35.44114017050692,
+        "min": 12.638268,
+        "med": 34.46586
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 120681,
+        "rate": 1878.202146118723
+      }
+    },
+    "group_duration": {
+      "contains": "time",
+      "values": {
+        "p(95)": 3134.25978355,
+        "p(99)": 3143.95501913,
+        "max": 3146.563287,
+        "avg": 2122.7210953,
+        "min": 1103.80265,
+        "med": 2117.6935295000003,
+        "p(90)": 3132.3011933000003
+      },
+      "type": "trend"
+    },
+    "iteration_duration": {
+      "contains": "time",
+      "values": {
+        "med": 4244.8844285,
+        "p(90)": 4261.8203585,
+        "p(95)": 4264.5049445,
+        "p(99)": 4266.2221617000005,
+        "max": 4266.744733,
+        "avg": 4245.6125298666675,
+        "min": 4214.632554
+      },
+      "type": "trend"
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 0,
+        "rate": 1,
+        "passes": 450
+      },
+      "thresholds": {
+        "rate==1.0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{name:GET /animals?filter}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 39.5381107,
+        "min": 24.017972,
+        "med": 40.6666225,
+        "p(90)": 51.87817080000001,
+        "p(95)": 53.21501489999999,
+        "p(99)": 54.3606622,
+        "max": 54.487079
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 0.12835352,
+        "max": 0.169409,
+        "avg": 0.04006987557603686,
+        "min": 0.014698,
+        "med": 0.035888,
+        "p(90)": 0.057781,
+        "p(95)": 0.07729919999999998
+      }
+    },
+    "http_req_duration{name:GET /animals}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 34.174778,
+        "med": 44.205351,
+        "p(90)": 51.5386412,
+        "p(95)": 52.67003575,
+        "p(99)": 54.42036764,
+        "max": 54.949323,
+        "avg": 43.66103516666667
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 848051,
+        "rate": 13198.525105179184
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 12.75176,
+        "med": 34.610608,
+        "p(90)": 51.9513314,
+        "p(95)": 56.75102519999999,
+        "p(99)": 89.84559924000006,
+        "max": 107.253421,
+        "avg": 35.62822025345622
+      }
+    },
+    "http_req_connecting": {
+      "contains": "time",
+      "values": {
+        "p(99)": 0.16000152000000065,
+        "max": 0.258856,
+        "avg": 0.003188658986175115,
+        "min": 0,
+        "med": 0,
+        "p(90)": 0,
+        "p(95)": 0
+      },
+      "type": "trend"
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 30,
+        "rate": 0.4669008740693373
+      }
+    },
+    "http_req_duration{name:PUT /animals/{id}}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 34.8281415,
+        "p(90)": 40.996014699999996,
+        "p(95)": 42.4947065,
+        "p(99)": 45.35272693,
+        "max": 46.459971,
+        "avg": 35.40130789999999,
+        "min": 29.905713
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{name:DELETE /animals/{id}}": {
+      "values": {
+        "avg": 23.51669456666666,
+        "min": 20.06541,
+        "med": 23.0023545,
+        "p(90)": 27.025744000000003,
+        "p(95)": 29.748177599999998,
+        "p(99)": 30.859205000000003,
+        "max": 31.206886
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 1.254506,
+        "avg": 0.14701020737327186,
+        "min": 0.030488,
+        "med": 0.108373,
+        "p(90)": 0.25125,
+        "p(95)": 0.3182555999999999,
+        "p(99)": 1.1505249200000005
+      }
+    },
+    "http_req_duration{name:POST /animals}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 60.973245399999996,
+        "p(99)": 66.19252374,
+        "max": 68.032862,
+        "avg": 49.15097543333333,
+        "min": 34.214241,
+        "med": 48.7897855,
+        "p(90)": 59.8124271
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 217,
+        "rate": 3.3772496557682063
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 89.84559924000006,
+        "max": 107.253421,
+        "avg": 35.62822025345622,
+        "min": 12.75176,
+        "med": 34.610608,
+        "p(90)": 51.9513314,
+        "p(95)": 56.75102519999999
+      }
+    },
+    "http_req_failed": {
+      "values": {
+        "fails": 217,
+        "rate": 0,
+        "passes": 0
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 0,
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0
+      }
+    }
+  },
+  "setup_data": {
+    "ids": [
+      10010,
+      10009,
+      10008,
+      10007,
+      10006,
+      10005,
+      10004,
+      10003,
+      10002,
+      10001,
+      10000,
+      9999,
+      9998,
+      9997,
+      9996,
+      9995,
+      9994,
+      9993,
+      9992,
+      9991,
+      9990,
+      9989,
+      9988,
+      9987,
+      9986,
+      9985,
+      9984,
+      9983,
+      9982,
+      9981,
+      9980,
+      9979,
+      9978,
+      9977,
+      9976,
+      9975,
+      9974,
+      9973,
+      9972,
+      9971,
+      9970,
+      9969,
+      9968,
+      9967,
+      9966,
+      9965,
+      9964,
+      9963,
+      9962,
+      9961,
+      9960,
+      9959,
+      9958,
+      9957,
+      9956,
+      9955,
+      9954,
+      9953,
+      9952,
+      9951,
+      9950,
+      9949,
+      9948,
+      9947,
+      9946,
+      9945,
+      9944,
+      9943,
+      9942,
+      9941,
+      9940,
+      9939,
+      9938,
+      9937,
+      9936,
+      9935,
+      9934,
+      9933,
+      9932,
+      9931,
+      9930,
+      9929,
+      9928,
+      9927,
+      9926,
+      9925,
+      9924,
+      9923,
+      9922,
+      9921,
+      9920,
+      9919,
+      9918,
+      9917,
+      9916,
+      9915,
+      9914,
+      9913,
+      9912,
+      9911,
+      9910,
+      9909,
+      9908,
+      9907,
+      9906,
+      9905,
+      9904,
+      9903,
+      9902,
+      9901,
+      9900,
+      9899,
+      9898,
+      9897,
+      9896,
+      9895,
+      9894,
+      9893,
+      9892,
+      9891,
+      9890,
+      9889,
+      9888,
+      9887,
+      9886,
+      9885,
+      9884,
+      9883,
+      9882,
+      9881,
+      9880,
+      9879,
+      9878,
+      9877,
+      9876,
+      9875,
+      9874,
+      9873,
+      9872,
+      9871,
+      9870,
+      9869,
+      9868,
+      9867,
+      9866,
+      9865,
+      9864,
+      9863,
+      9862,
+      9861,
+      9860,
+      9859,
+      9858,
+      9857,
+      9856,
+      9855,
+      9854,
+      9853,
+      9852,
+      9851,
+      9850,
+      9849,
+      9848,
+      9847,
+      9846,
+      9845,
+      9844,
+      9843,
+      9842,
+      9841,
+      9840,
+      9839,
+      9838,
+      9837,
+      9836,
+      9835,
+      9834,
+      9833,
+      9832,
+      9831,
+      9830,
+      9829,
+      9828,
+      9827,
+      9826,
+      9825,
+      9824,
+      9823,
+      9822,
+      9821,
+      9820,
+      9819,
+      9818,
+      9817,
+      9816,
+      9815,
+      9814,
+      9813,
+      9812,
+      9811,
+      9810,
+      9809,
+      9808,
+      9807,
+      9806,
+      9805,
+      9804,
+      9803,
+      9802,
+      9801,
+      9800,
+      9799,
+      9798,
+      9797,
+      9796,
+      9795,
+      9794,
+      9793,
+      9792,
+      9791,
+      9790,
+      9789,
+      9788,
+      9787,
+      9786,
+      9785,
+      9784,
+      9783,
+      9782,
+      9781,
+      9780,
+      9779,
+      9778,
+      9777,
+      9776,
+      9775,
+      9774,
+      9773,
+      9772,
+      9771,
+      9770,
+      9769,
+      9768,
+      9767,
+      9766,
+      9765,
+      9764,
+      9763,
+      9762,
+      9761,
+      9760,
+      9759,
+      9758,
+      9757,
+      9756,
+      9755,
+      9754,
+      9753,
+      9752,
+      9751,
+      9750,
+      9749,
+      9748,
+      9747,
+      9746,
+      9745,
+      9744,
+      9743,
+      9742,
+      9741,
+      9740,
+      9739,
+      9738,
+      9737,
+      9736,
+      9735,
+      9734,
+      9733,
+      9732,
+      9731,
+      9730,
+      9729,
+      9728,
+      9727,
+      9726,
+      9725,
+      9724,
+      9723,
+      9722,
+      9721,
+      9720,
+      9719,
+      9718,
+      9717,
+      9716,
+      9715,
+      9714,
+      9713,
+      9712,
+      9711,
+      9710,
+      9709,
+      9708,
+      9707,
+      9706,
+      9705,
+      9704,
+      9703,
+      9702,
+      9701,
+      9700,
+      9699,
+      9698,
+      9697,
+      9696,
+      9695,
+      9694,
+      9693,
+      9692,
+      9691,
+      9690,
+      9689,
+      9688,
+      9687,
+      9686,
+      9685,
+      9684,
+      9683,
+      9682,
+      9681,
+      9680,
+      9679,
+      9678,
+      9677,
+      9676,
+      9675,
+      9674,
+      9673,
+      9672,
+      9671,
+      9670,
+      9669,
+      9668,
+      9667,
+      9666,
+      9665,
+      9664,
+      9663,
+      9662,
+      9661,
+      9660,
+      9659,
+      9658,
+      9657,
+      9656,
+      9655,
+      9654,
+      9653,
+      9652,
+      9651,
+      9650,
+      9649,
+      9648,
+      9647,
+      9646,
+      9645,
+      9644,
+      9643,
+      9642,
+      9641,
+      9640,
+      9639,
+      9638,
+      9637,
+      9636,
+      9635,
+      9634,
+      9633,
+      9632,
+      9631,
+      9630,
+      9629,
+      9628,
+      9627,
+      9626,
+      9625,
+      9624,
+      9623,
+      9622,
+      9621,
+      9620,
+      9619,
+      9618,
+      9617,
+      9616,
+      9615,
+      9614,
+      9613,
+      9612,
+      9611,
+      9610,
+      9609,
+      9608,
+      9607,
+      9606,
+      9605,
+      9604,
+      9603,
+      9602,
+      9601,
+      9600,
+      9599,
+      9598,
+      9597,
+      9596,
+      9595,
+      9594,
+      9593,
+      9592,
+      9591,
+      9590,
+      9589,
+      9588,
+      9587,
+      9586,
+      9585,
+      9584,
+      9583,
+      9582,
+      9581,
+      9580,
+      9579,
+      9578,
+      9577,
+      9576,
+      9575,
+      9574,
+      9573,
+      9572,
+      9571,
+      9570,
+      9569,
+      9568,
+      9567,
+      9566,
+      9565,
+      9564,
+      9563,
+      9562,
+      9561,
+      9560,
+      9559,
+      9558,
+      9557,
+      9556,
+      9555,
+      9554,
+      9553,
+      9552,
+      9551,
+      9550,
+      9549,
+      9548,
+      9547,
+      9546,
+      9545,
+      9544,
+      9543,
+      9542,
+      9541,
+      9540,
+      9539,
+      9538,
+      9537,
+      9536,
+      9535,
+      9534,
+      9533,
+      9532,
+      9531,
+      9530,
+      9529,
+      9528,
+      9527,
+      9526,
+      9525,
+      9524,
+      9523,
+      9522,
+      9521,
+      9520,
+      9519,
+      9518,
+      9517,
+      9516,
+      9515,
+      9514,
+      9513,
+      9512,
+      9511
+    ],
+    "names": [
+      "Rex",
+      "Luna",
+      "Thor",
+      "Mel",
+      "Bidu",
+      "Pipoca",
+      "Nina",
+      "Amora"
+    ],
+    "pages": 200,
+    "sizes": [
+      5,
+      1,
+      2,
+      3,
+      4
+    ],
+    "species": [
+      1,
+      2
+    ],
+    "statuses": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0Ojg5ODkvYXBpL2F1dGgvbG9naW4iLCJpYXQiOjE3OTU4NjMyMjIsImV4cCI6MTc5NTg2NjgyMiwibmJmIjoxNzk1ODYzMjIyLCJqdGkiOiJpa2J3cnRhUHZoSlVXRVV2Iiwic3ViIjoiNyIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.n6uY7It--eQ95i8DaPRLtplr3DErKDuPEzcgHMY1AVo"
+  }
+}

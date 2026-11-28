@@ -111,11 +111,6 @@ class Animal extends Model
         return $this->hasMany(Surgery::class);
     }
 
-    public function fosterStays(): HasMany
-    {
-        return $this->hasMany(AnimalFosterHome::class);
-    }
-
     /**
      * Currently open foster stay (exit_date IS NULL) — at most one exists,
      * application-enforced (fostering.md).
@@ -123,11 +118,6 @@ class Animal extends Model
     public function openFosterStay(): HasOne
     {
         return $this->hasOne(AnimalFosterHome::class)->whereNull('exit_date');
-    }
-
-    public function kennelStays(): HasMany
-    {
-        return $this->hasMany(AnimalKennelStay::class);
     }
 
     /**

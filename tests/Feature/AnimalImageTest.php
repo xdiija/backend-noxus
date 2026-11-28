@@ -130,12 +130,12 @@ class AnimalImageTest extends TestCase
         [, $admin] = $this->orgWithAdmin();
         $animal = $this->makeAnimal($this->orgOf($admin), 'Rex');
 
-        // The exception handler maps ValidationException to HTTP 400.
+        // The exception handler maps ValidationException to HTTP 422.
         $this->actingAs($admin, 'api')
             ->post("/api/animals/{$animal->id}/images", [
                 'image' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf'),
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.image.0', 'O arquivo deve ser uma imagem.');
 
         $this->assertDatabaseCount('animal_images', 0);

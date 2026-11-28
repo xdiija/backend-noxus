@@ -1,0 +1,47 @@
+     █ consultar animais
+
+       ✓ listar: status 200
+       ✓ listar: página com animais
+       ✓ listar: página certa
+       ✓ consultar: status 200
+       ✓ consultar: animal pedido
+       ✓ buscar: status 200
+       ✓ buscar: só o status pedido
+
+     █ cadastrar, editar e excluir
+
+       ✓ criar: status 201
+       ✓ criar: devolve o id
+       ✓ criar: grava o nome
+       ✓ atualizar: status 200
+       ✓ atualizar: nome novo
+       ✓ atualizar: castrado
+       ✓ excluir: status 204
+       ✓ excluir: animal some (404)
+
+   ✓ checks............................: 100.00% ✓ 450      ✗ 0  
+     data_received.....................: 848 kB  13 kB/s
+     data_sent.........................: 121 kB  1.9 kB/s
+     group_duration....................: avg=2.12s    min=1.1s    med=2.11s    p(90)=3.13s    p(95)=3.13s    p(99)=3.14s    max=3.14s   
+     http_req_blocked..................: avg=14.58µs  min=4.39µs  med=9.37µs   p(90)=14.28µs  p(95)=18.57µs  p(99)=274.27µs max=382.48µs
+     http_req_connecting...............: avg=3.18µs   min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=160µs    max=258.85µs
+     http_req_duration.................: avg=35.62ms  min=12.75ms med=34.61ms  p(90)=51.95ms  p(95)=56.75ms  p(99)=89.84ms  max=107.25ms
+       { expected_response:true }......: avg=35.62ms  min=12.75ms med=34.61ms  p(90)=51.95ms  p(95)=56.75ms  p(99)=89.84ms  max=107.25ms
+     ✓ { name:DELETE /animals/{id} }...: avg=23.51ms  min=20.06ms med=23ms     p(90)=27.02ms  p(95)=29.74ms  p(99)=30.85ms  max=31.2ms  
+     ✓ { name:GET /animals?filter }....: avg=39.53ms  min=24.01ms med=40.66ms  p(90)=51.87ms  p(95)=53.21ms  p(99)=54.36ms  max=54.48ms 
+     ✓ { name:GET /animals }...........: avg=43.66ms  min=34.17ms med=44.2ms   p(90)=51.53ms  p(95)=52.67ms  p(99)=54.42ms  max=54.94ms 
+     ✓ { name:GET /animals/{id} }......: avg=33.86ms  min=21.93ms med=34.03ms  p(90)=41.11ms  p(95)=44.05ms  p(99)=45.49ms  max=45.54ms 
+     ✓ { name:POST /animals }..........: avg=49.15ms  min=34.21ms med=48.78ms  p(90)=59.81ms  p(95)=60.97ms  p(99)=66.19ms  max=68.03ms 
+     ✓ { name:PUT /animals/{id} }......: avg=35.4ms   min=29.9ms  med=34.82ms  p(90)=40.99ms  p(95)=42.49ms  p(99)=45.35ms  max=46.45ms 
+     ✓ { op:read }.....................: avg=32.93ms  min=12.75ms med=34.48ms  p(90)=48.99ms  p(95)=51.85ms  p(99)=54.4ms   max=54.94ms 
+     ✓ { op:write }....................: avg=36.02ms  min=20.06ms med=34.41ms  p(90)=52.87ms  p(95)=57.3ms   p(99)=62.38ms  max=68.03ms 
+   ✓ http_req_failed...................: 0.00%   ✓ 0        ✗ 217
+     http_req_receiving................: avg=147.01µs min=30.48µs med=108.37µs p(90)=251.24µs p(95)=318.25µs p(99)=1.15ms   max=1.25ms  
+     http_req_sending..................: avg=40.06µs  min=14.69µs med=35.88µs  p(90)=57.78µs  p(95)=77.29µs  p(99)=128.35µs max=169.4µs 
+     http_req_tls_handshaking..........: avg=0s       min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting..................: avg=35.44ms  min=12.63ms med=34.46ms  p(90)=51.7ms   p(95)=56.56ms  p(99)=89.39ms  max=106.78ms
+     http_reqs.........................: 217     3.37725/s
+     iteration_duration................: avg=4.24s    min=4.21s   med=4.24s    p(90)=4.26s    p(95)=4.26s    p(99)=4.26s    max=4.26s   
+     iterations........................: 30      0.466901/s
+     vus...............................: 2       min=2      max=2
+     vus_max...........................: 2       min=2      max=2

@@ -30,7 +30,7 @@ These feed the Animal form, so they come first.
 - [X] **Edit Rex**: change size, remove one tag, edit the rescue notes — everything persists.
 - [x] **Photos**: upload 2 images on Rex; gallery renders them (presigned MinIO URLs); delete one; re-open the form → one remains.
 - [x] **Status change** via the dedicated action: Rex → "Em Quarentena" (your custom status) with notes → status chip updates; change it back to Disponível.
-- [ ] **Filters/search** on the list: by name, by status, by species.
+- [X] **Filters/search** on the list: by name, by status, by species.
 - [X] **Delete** a throwaway animal (create "Descartável" first) → soft-deleted, gone from the list.
 
 ## Phase 3 — Abrigo → Canis (kennels)

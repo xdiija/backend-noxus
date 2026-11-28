@@ -124,7 +124,7 @@ class DonationTest extends TestCase
                 'amount' => 10,
                 'donation_date' => '2026-07-10',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonValidationErrors('donor_id');
     }
 
@@ -138,7 +138,7 @@ class DonationTest extends TestCase
                 'amount' => 10,
                 'donation_date' => now()->addDay()->toDateString(),
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonValidationErrors('donation_date');
     }
 

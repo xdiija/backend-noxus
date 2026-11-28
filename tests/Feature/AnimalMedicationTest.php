@@ -111,7 +111,7 @@ class AnimalMedicationTest extends TestCase
                 'start_date' => '2026-07-01',
                 'end_date' => '2026-06-01',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonValidationErrors(['end_date']);
     }
 

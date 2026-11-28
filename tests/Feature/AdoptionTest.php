@@ -100,7 +100,7 @@ class AdoptionTest extends TestCase
                 'adopter_id' => $adopter->id,
                 'adoption_date' => '2026-06-02',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.animal_id.0', 'Este animal já possui uma adoção ativa.');
     }
 
@@ -187,7 +187,7 @@ class AdoptionTest extends TestCase
                 'adopter_id' => $myAdopter->id,
                 'adoption_date' => '2026-06-01',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.animal_id.0', 'O animal informado é inválido.');
     }
 
@@ -231,6 +231,97 @@ class AdoptionTest extends TestCase
     /**
      * @return array{0: Organization, 1: User}
      */
+    public function test_index_filters_by_animal_or_adopter_name(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $byAnimal = $this->makeAdoption($org, $this->makeAnimal($org, 'Pipoca'), $this->makeAdopter($org, 'João'));
+        $byAdopter = $this->makeAdoption($org, $this->makeAnimal($org, 'Thor'), $this->makeAdopter($org, 'Maria Pipoca'));
+        $this->makeAdoption($org, $this->makeAnimal($org, 'Luna'), $this->makeAdopter($org, 'Ana'));
+
+        $ids = collect($this->actingAs($admin, 'api')
+            ->getJson('/api/adoptions?filter=pipoca')
+            ->assertOk()
+            ->json('data'))->pluck('id')->all();
+
+        // Mais recentes primeiro.
+        $this->assertSame([$byAdopter->id, $byAnimal->id], $ids);
+    }
+
+    public function test_index_filters_by_status_and_animal(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $rex = $this->makeAnimal($org, 'Rex');
+        $pending = $this->makeAdoption($org, $rex, $this->makeAdopter($org, 'Maria'));
+        $returned = $this->makeAdoption($org, $this->makeAnimal($org, 'Thor'), $this->makeAdopter($org, 'João'));
+        $returned->update(['status_id' => $this->adoptionStatusId('Devolvida')]);
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/adoptions?status_id='.$this->adoptionStatusId('Devolvida'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $returned->id);
+
+        $this->actingAs($admin, 'api')
+            ->getJson("/api/adoptions?animal_id={$rex->id}&per_page=5")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $pending->id)
+            ->assertJsonPath('meta.per_page', 5);
+    }
+
+    public function test_index_rejects_invalid_filters(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/adoptions?per_page=0&status_id=999999')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['per_page', 'status_id'])
+            ->assertJsonPath('errors.status_id.0', 'O status informado é inválido.');
+    }
+
+    public function test_update_changes_the_adoption_details_but_never_the_animal(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $rex = $this->makeAnimal($org, 'Rex');
+        $adoption = $this->makeAdoption($org, $rex, $this->makeAdopter($org, 'Maria'));
+        $newAdopter = $this->makeAdopter($org, 'João');
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/adoptions/{$adoption->id}", [
+                'animal_id' => $this->makeAnimal($org, 'Outro')->id,
+                'adopter_id' => $newAdopter->id,
+                'adoption_date' => '2026-06-15',
+                'agreement_signed' => true,
+                'notes' => 'Termo assinado na visita.',
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('adoptions', [
+            'id' => $adoption->id,
+            'animal_id' => $rex->id,
+            'adopter_id' => $newAdopter->id,
+            'agreement_signed' => 1,
+            'notes' => 'Termo assinado na visita.',
+        ]);
+    }
+
+    public function test_destroy_soft_deletes_the_adoption(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $adoption = $this->makeAdoption($org, $this->makeAnimal($org, 'Rex'), $this->makeAdopter($org, 'Maria'));
+
+        $this->actingAs($admin, 'api')
+            ->deleteJson("/api/adoptions/{$adoption->id}")
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('adoptions', ['id' => $adoption->id]);
+
+        $this->actingAs($admin, 'api')
+            ->getJson("/api/adoptions/{$adoption->id}")
+            ->assertNotFound();
+    }
+
     private function orgWithAdmin(): array
     {
         $org = Organization::create([

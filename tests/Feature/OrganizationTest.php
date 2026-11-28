@@ -106,7 +106,7 @@ class OrganizationTest extends TestCase
                 'name' => 'Outro Abrigo',
                 'tax_id' => '11.444.777/0001-61',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonValidationErrors(['tax_id']);
     }
 
@@ -128,7 +128,7 @@ class OrganizationTest extends TestCase
 
         $this->actingAs($noxus, 'api')
             ->deleteJson("/api/organizations/{$noxus->organization_id}")
-            ->assertStatus(400);
+            ->assertStatus(422);
 
         $this->assertNotSoftDeleted('organizations', ['id' => $noxus->organization_id]);
     }

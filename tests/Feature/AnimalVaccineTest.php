@@ -119,7 +119,7 @@ class AnimalVaccineTest extends TestCase
                 'vaccine_id' => 999999,
                 'application_date' => '2026-07-01',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonValidationErrors(['vaccine_id']);
     }
 

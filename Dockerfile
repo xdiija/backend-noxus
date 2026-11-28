@@ -33,10 +33,17 @@ RUN pecl install -o -f redis \
     &&  rm -rf /tmp/pear \
     &&  docker-php-ext-enable redis
 
+# Install PCOV (driver de cobertura de código usado pelo PHPUnit)
+RUN pecl install -o -f pcov \
+    &&  rm -rf /tmp/pear \
+    &&  docker-php-ext-enable pcov
+
 # Set working directory
 WORKDIR /var/www
 
 # Copy custom configurations PHP
 COPY docker/php/custom.ini /usr/local/etc/php/conf.d/custom.ini
+COPY docker/php/pcov.ini /usr/local/etc/php/conf.d/zz-pcov.ini
+COPY docker/php/zz-pool.conf /usr/local/etc/php-fpm.d/zz-pool.conf
 
 USER $user

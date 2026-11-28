@@ -25,8 +25,6 @@ class DatabaseSeeder extends Seeder
         $this->call(SystemMenusSeeder::class);
         $this->call(OrganizationMenusSeeder::class);
         $this->call(AdminPermissionsSeeder::class);
-        $this->call([SuppliersTableSeeder::class]);
-        $this->call([CustomersTableSeeder::class]);
 
         // Padrões do sistema para o módulo de ONG / abrigo (idempotente).
         $this->call(DefaultLookupsSeeder::class);

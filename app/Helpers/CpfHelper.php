@@ -32,14 +32,4 @@ class CpfHelper
     {
         return preg_replace('/[^0-9]/is', '', $cpf ?? '');
     }
-
-    public static function mask(string $cpf): string
-    {
-        return preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', $cpf);
-    }
-
-    public static function hide(string $cpf): string
-    {
-        return substr($cpf, 0, 3) . '.*.*-' . substr($cpf, -2);
-    }
 }

@@ -94,7 +94,7 @@ class FosterPlacementTest extends TestCase
                 'animal_id' => $animal->id,
                 'entry_date' => '2026-06-02',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.animal_id.0', 'Este animal já possui um lar temporário ativo.');
     }
 
@@ -109,7 +109,7 @@ class FosterPlacementTest extends TestCase
                 'animal_id' => $this->makeAnimal($org, 'Mia')->id,
                 'entry_date' => '2026-06-02',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.foster_home_id.0', 'Este lar temporário já atingiu sua capacidade máxima.');
     }
 
@@ -178,7 +178,7 @@ class FosterPlacementTest extends TestCase
 
         $this->actingAs($admin, 'api')
             ->putJson("/api/foster-homes/{$home->id}/placements/{$stay->id}/close", ['exit_date' => '2026-06-12'])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.exit_date.0', 'Esta estadia já foi encerrada.');
     }
 
@@ -190,7 +190,7 @@ class FosterPlacementTest extends TestCase
 
         $this->actingAs($admin, 'api')
             ->putJson("/api/foster-homes/{$home->id}/placements/{$stay->id}/close", ['exit_date' => '2026-06-01'])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.exit_date.0', 'A data de saída não pode ser anterior à data de entrada.');
     }
 
@@ -241,7 +241,7 @@ class FosterPlacementTest extends TestCase
                 'animal_id' => $theirAnimal->id,
                 'entry_date' => '2026-06-01',
             ])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.animal_id.0', 'O animal informado é inválido.');
     }
 

@@ -62,10 +62,10 @@ class AdopterTest extends TestCase
             ->postJson('/api/adopters', $this->payload())
             ->assertCreated();
 
-        // Same CPF in the same org is rejected (mapped to HTTP 400).
+        // Same CPF in the same org is rejected (mapped to HTTP 422).
         $this->actingAs($admin, 'api')
             ->postJson('/api/adopters', $this->payload(['name' => 'Outro']))
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.cpf.0', 'Este CPF já está cadastrado para outro adotante.');
     }
 

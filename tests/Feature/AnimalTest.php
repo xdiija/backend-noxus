@@ -328,10 +328,10 @@ class AnimalTest extends TestCase
         // Existing animal in another org already owns the chip.
         $this->makeAnimal($orgB, 'Chipado', ['microchip' => '900123456789']);
 
-        // The project's exception handler maps ValidationException to HTTP 400.
+        // The project's exception handler maps ValidationException to HTTP 422.
         $this->actingAs($adminA, 'api')
             ->postJson('/api/animals', $this->animalPayload(['microchip' => '900123456789']))
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.microchip.0', 'Este microchip já está cadastrado em outro animal.');
     }
 
@@ -389,6 +389,99 @@ class AnimalTest extends TestCase
     /**
      * @return array{0: Organization, 1: User}
      */
+    public function test_index_text_filter_searches_name_microchip_and_color(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $byName = $this->makeAnimal($org, 'Pipoca');
+        $byChip = $this->makeAnimal($org, 'Thor', ['microchip' => '985PIPOCA001']);
+        $byColor = $this->makeAnimal($org, 'Luna', ['color' => 'Pipoca e branco']);
+        $other = $this->makeAnimal($org, 'Bidu', ['color' => 'Preto']);
+
+        $ids = collect($this->actingAs($admin, 'api')
+            ->getJson('/api/animals?filter=pipoca')
+            ->assertOk()
+            ->json('data'))->pluck('id')->sort()->values()->all();
+
+        $this->assertSame([$byName->id, $byChip->id, $byColor->id], $ids);
+        $this->assertNotContains($other->id, $ids);
+    }
+
+    public function test_index_rejects_an_invalid_page_size(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/animals?per_page=500')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['per_page']);
+    }
+
+    public function test_store_and_update_sync_the_tags(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+        $docile = DB::table('tags')->insertGetId(['name' => 'Dócil']);
+        $special = DB::table('tags')->insertGetId(['name' => 'Necessidades especiais']);
+
+        $id = $this->actingAs($admin, 'api')
+            ->postJson('/api/animals', $this->animalPayload(['tags' => [$docile]]))
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->assertDatabaseHas('animal_tags', ['animal_id' => $id, 'tag_id' => $docile]);
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/animals/{$id}", $this->animalPayload(['tags' => [$special]]))
+            ->assertOk();
+
+        $this->assertDatabaseMissing('animal_tags', ['animal_id' => $id, 'tag_id' => $docile]);
+        $this->assertDatabaseHas('animal_tags', ['animal_id' => $id, 'tag_id' => $special]);
+    }
+
+    public function test_update_without_tags_keeps_the_current_ones(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($org, 'Rex');
+        $tag = DB::table('tags')->insertGetId(['name' => 'Dócil']);
+        $animal->tags()->attach($tag);
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/animals/{$animal->id}", $this->animalPayload())
+            ->assertOk();
+
+        $this->assertDatabaseHas('animal_tags', ['animal_id' => $animal->id, 'tag_id' => $tag]);
+    }
+
+    public function test_update_creates_the_rescue_once_and_then_keeps_it_in_sync(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($org, 'Rex');
+
+        foreach (['Praça central', 'Rodovia BR-116'] as $location) {
+            $this->actingAs($admin, 'api')
+                ->putJson("/api/animals/{$animal->id}", $this->animalPayload([
+                    'rescue' => ['rescue_date' => '2026-01-10 08:00:00', 'location' => $location],
+                ]))
+                ->assertOk();
+        }
+
+        // Resgate é 1:1 com o animal (ADR-0003): atualizado, não duplicado.
+        $this->assertSame(1, DB::table('rescues')->where('animal_id', $animal->id)->count());
+        $this->assertDatabaseHas('rescues', [
+            'animal_id' => $animal->id,
+            'organization_id' => $org->id,
+            'location' => 'Rodovia BR-116',
+        ]);
+    }
+
+    public function test_update_unknown_animal_returns_404(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+
+        $this->actingAs($admin, 'api')
+            ->putJson('/api/animals/999999', $this->animalPayload())
+            ->assertNotFound();
+    }
+
     private function orgWithAdmin(): array
     {
         $org = Organization::create([

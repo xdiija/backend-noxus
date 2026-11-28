@@ -68,7 +68,7 @@ class KennelTest extends TestCase
 
         $this->actingAs($admin, 'api')
             ->postJson('/api/kennels', ['name' => 'A1', 'capacity' => 1])
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.name.0', 'Já existe um canil com este nome.');
     }
 
@@ -124,7 +124,7 @@ class KennelTest extends TestCase
 
         $this->actingAs($admin, 'api')
             ->deleteJson("/api/kennels/{$kennel->id}")
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.id.0', 'Não é possível excluir um canil com animais alocados.');
     }
 

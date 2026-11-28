@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\CheckPermissions;
+use App\Models\Donor;
 use App\Models\Organization;
 use App\Models\Role;
-use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -41,30 +41,30 @@ class TenantIsolationTest extends TestCase
         ]);
     }
 
-    public function test_supplier_index_is_scoped_to_organization(): void
+    public function test_donor_index_is_scoped_to_organization(): void
     {
         [$orgA, $adminA] = $this->orgWithAdmin('Org A');
         [$orgB] = $this->orgWithAdmin('Org B');
 
-        $supplierA = $this->makeSupplier($orgA, 'Fornecedor A');
-        $supplierB = $this->makeSupplier($orgB, 'Fornecedor B');
+        $donorA = $this->makeDonor($orgA, 'Doador A');
+        $donorB = $this->makeDonor($orgB, 'Doador B');
 
         $this->actingAs($adminA, 'api')
-            ->getJson('/api/suppliers')
+            ->getJson('/api/donors')
             ->assertOk()
-            ->assertJsonFragment(['id' => $supplierA->id])
-            ->assertJsonMissing(['id' => $supplierB->id]);
+            ->assertJsonFragment(['id' => $donorA->id])
+            ->assertJsonMissing(['id' => $donorB->id]);
     }
 
-    public function test_supplier_from_another_org_is_not_reachable(): void
+    public function test_donor_from_another_org_is_not_reachable(): void
     {
         [, $adminA] = $this->orgWithAdmin('Org A');
         [$orgB] = $this->orgWithAdmin('Org B');
 
-        $supplierB = $this->makeSupplier($orgB, 'Fornecedor B');
+        $donorB = $this->makeDonor($orgB, 'Doador B');
 
         $this->actingAs($adminA, 'api')
-            ->getJson("/api/suppliers/{$supplierB->id}")
+            ->getJson("/api/donors/{$donorB->id}")
             ->assertNotFound();
     }
 
@@ -119,14 +119,11 @@ class TenantIsolationTest extends TestCase
         ]);
     }
 
-    private function makeSupplier(Organization $org, string $name): Supplier
+    private function makeDonor(Organization $org, string $name): Donor
     {
-        return Supplier::create([
+        return Donor::create([
             'organization_id' => $org->id,
-            'nome_fantasia' => $name,
-            'razao_social' => $name . ' LTDA',
-            'cnpj' => preg_replace('/\D/', '', (string) Str::uuid()) ?: '00000000000000',
-            'status' => 1,
+            'name' => $name,
         ]);
     }
 }

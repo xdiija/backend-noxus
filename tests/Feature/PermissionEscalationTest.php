@@ -85,10 +85,10 @@ class PermissionEscalationTest extends TestCase
     {
         [, $admin] = $this->orgWithUser(Role::ADMIN_ROLE);
 
-        // The project's exception handler maps ValidationException to HTTP 400.
+        // The project's exception handler maps ValidationException to HTTP 422.
         $this->actingAs($admin, 'api')
             ->postJson('/api/users', $this->userPayload(Role::NOXUS_ROLE))
-            ->assertStatus(400)
+            ->assertStatus(422)
             ->assertJsonPath('errors.role.0', 'O perfil informado é inválido.');
     }
 
