@@ -141,6 +141,23 @@ class AnimalImageTest extends TestCase
         $this->assertDatabaseCount('animal_images', 0);
     }
 
+    public function test_index_lists_the_images_of_the_animal(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($this->orgOf($admin), 'Rex');
+
+        foreach (['rex-1.jpg', 'rex-2.jpg'] as $name) {
+            $this->actingAs($admin, 'api')
+                ->post("/api/animals/{$animal->id}/images", ['image' => UploadedFile::fake()->create($name, 100, 'image/jpeg')])
+                ->assertCreated();
+        }
+
+        $this->actingAs($admin, 'api')
+            ->getJson("/api/animals/{$animal->id}/images")
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

@@ -188,6 +188,19 @@ class KennelTest extends TestCase
             ->assertJsonFragment(['name' => 'Rex']);
     }
 
+    public function test_index_filter_searches_by_name(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $this->makeKennel($org, 'Ala A - 01');
+        $this->makeKennel($org, 'Ala B - 01');
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/kennels?filter=Ala B')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Ala B - 01');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

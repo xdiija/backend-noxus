@@ -130,6 +130,33 @@ class AnimalMedicationTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_index_lists_the_courses_of_the_animal(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($org);
+        $animal->medications()->create(['medication_id' => $this->medicationId('Vermífugo'), 'start_date' => '2026-06-01']);
+        $animal->medications()->create(['medication_id' => $this->medicationId('Vermífugo'), 'start_date' => '2026-07-01']);
+
+        $this->actingAs($admin, 'api')
+            ->getJson("/api/animals/{$animal->id}/medications")
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.medication.name', 'Vermífugo');
+    }
+
+    public function test_destroy_removes_the_course(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($org);
+        $course = $animal->medications()->create(['medication_id' => $this->medicationId('Vermífugo'), 'start_date' => '2026-06-01']);
+
+        $this->actingAs($admin, 'api')
+            ->deleteJson("/api/animals/{$animal->id}/medications/{$course->id}")
+            ->assertNoContent();
+
+        $this->assertNull($animal->medications()->find($course->id));
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\RoleService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\AccessIds;
 use Tests\Concerns\BuildsAccessFixtures;
@@ -200,5 +202,34 @@ class RoleTest extends TestCase
             ->deleteJson('/api/roles/'.AccessIds::REGULAR_ROLE)
             ->assertUnprocessable()
             ->assertJson(['message' => 'Não é possível excluir um perfil com usuários vinculados.']);
+    }
+
+    /**
+     * A rota /roles é exclusiva do Noxus, mas o RoleService também filtra os
+     * perfis privilegiados para os demais (defesa em profundidade). Chamado
+     * direto, sem a rota, para exercitar esses ramos.
+     */
+    public function test_find_hides_privileged_roles_from_lower_roles(): void
+    {
+        $service = app(RoleService::class);
+        $visible = function (User $user, int $roleId) use ($service): bool {
+            $this->actingAs($user, 'api');
+            try {
+                $service->find((string) $roleId);
+
+                return true;
+            } catch (ModelNotFoundException) {
+                return false;
+            }
+        };
+
+        $admin = $this->makeUser(Role::ADMIN_ROLE);
+        $regular = $this->makeUser(AccessIds::REGULAR_ROLE);
+
+        $this->assertTrue($visible($this->noxus, Role::NOXUS_ROLE));
+        $this->assertFalse($visible($admin, Role::NOXUS_ROLE));
+        $this->assertTrue($visible($admin, Role::ADMIN_ROLE));
+        $this->assertFalse($visible($regular, Role::ADMIN_ROLE));
+        $this->assertTrue($visible($regular, AccessIds::REGULAR_ROLE));
     }
 }

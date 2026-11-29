@@ -93,11 +93,23 @@ class AuthTest extends TestCase
         $token = $this->tokenFrom($this->login('ana@example.com', 'secret123'));
 
         // É assim que o frontend autentica: o middleware Authenticate copia o
-        // cookie para o cabeçalho Authorization.
-        $this->withUnencryptedCookie('token', $token)
+        // cookie para o cabeçalho Authorization. Guards descartados para não
+        // reaproveitar o usuário do login; withCredentials() porque requisições
+        // JSON do teste só enviam cookies com ele.
+        $this->forgetGuards();
+        $this->withCredentials()
+            ->withUnencryptedCookie('token', $token)
             ->postJson('/api/auth/me')
             ->assertOk()
             ->assertJsonPath('email', 'ana@example.com');
+    }
+
+    public function test_cookie_with_an_invalid_token_is_rejected(): void
+    {
+        $this->withCredentials()
+            ->withUnencryptedCookie('token', 'token-invalido')
+            ->postJson('/api/auth/me')
+            ->assertUnauthorized();
     }
 
     public function test_noxus_gets_every_permission(): void

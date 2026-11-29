@@ -139,6 +139,23 @@ class AuditLogTest extends TestCase
             ->assertStatus(405);
     }
 
+    public function test_index_filter_searches_entity_and_user_name(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+        $admin->update(['name' => 'Fernanda Auditora']);
+
+        $this->actingAs($admin, 'api')
+            ->postJson('/api/volunteers', ['name' => 'João', 'status' => true])
+            ->assertCreated();
+
+        $this->actingAs($admin, 'api')->getJson('/api/audit-logs?filter=Volunt')
+            ->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($admin, 'api')->getJson('/api/audit-logs?filter=Fernanda')
+            ->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($admin, 'api')->getJson('/api/audit-logs?filter=Inexistente')
+            ->assertOk()->assertJsonCount(0, 'data');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

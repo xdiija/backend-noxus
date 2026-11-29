@@ -138,6 +138,23 @@ class AnimalVaccineTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_update_edits_the_dose(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($org);
+        $dose = $animal->vaccines()->create(['vaccine_id' => $this->vaccineId('Antirrábica'), 'application_date' => '2026-06-15']);
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/animals/{$animal->id}/vaccines/{$dose->id}", [
+                'vaccine_id' => $this->vaccineId('Antirrábica'),
+                'application_date' => '2026-06-20',
+                'dose' => '2ª dose',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.dose', '2ª dose')
+            ->assertJsonPath('data.vaccine.name', 'Antirrábica');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

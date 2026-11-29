@@ -413,6 +413,24 @@ class KennelStayTest extends TestCase
         $this->assertDatabaseMissing('animal_kennel_stays', ['id' => $stay->id]);
     }
 
+    public function test_transfer_dated_before_the_entry_is_rejected(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $kennelA = $this->makeKennel($org, 'A1');
+        $kennelB = $this->makeKennel($org, 'B1');
+        $stay = $this->openStay($kennelA, $this->makeAnimal($org, 'Rex'), '2026-06-10');
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/kennels/{$kennelA->id}/stays/{$stay->id}/transfer", [
+                'kennel_id' => $kennelB->id,
+                'date' => '2026-06-01',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.date.0', 'A data da transferência não pode ser anterior à data de entrada.');
+
+        $this->assertDatabaseHas('animal_kennel_stays', ['id' => $stay->id, 'exit_date' => null]);
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

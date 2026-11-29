@@ -184,6 +184,19 @@ class OrganizationTest extends TestCase
         $this->assertFalse($flat->contains('/organizations'));
     }
 
+    public function test_noxus_user_can_open_an_organization_with_its_user_count(): void
+    {
+        $noxus = $this->makeUser(Role::NOXUS_ROLE);
+
+        $this->actingAs($noxus, 'api')
+            ->getJson("/api/organizations/{$noxus->organization_id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $noxus->organization_id)
+            ->assertJsonPath('data.users_count', 1);
+
+        $this->actingAs($noxus, 'api')->getJson('/api/organizations/999999')->assertNotFound();
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     private function makeUser(int $roleId): User

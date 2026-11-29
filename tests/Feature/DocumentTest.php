@@ -2,11 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Adopter;
+use App\Models\Adoption;
 use App\Models\Animal;
 use App\Models\Document;
+use App\Models\FosterHome;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\Volunteer;
+use Database\Seeders\AdoptionStatusesTableSeeder;
 use Database\Seeders\AnimalSizesTableSeeder;
 use Database\Seeders\AnimalStatusesTableSeeder;
 use Database\Seeders\SpeciesTableSeeder;
@@ -261,6 +266,67 @@ class DocumentTest extends TestCase
         $this->actingAs($admin, 'api')
             ->getJson('/api/documents/owner-options?type=invoice')
             ->assertStatus(422);
+    }
+
+    public function test_index_filter_searches_type_and_path(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+
+        foreach ([['laudo.pdf', 'Laudo veterinário'], ['termo.pdf', 'Termo de adoção']] as [$file, $type]) {
+            $this->actingAs($admin, 'api')->post('/api/documents', [
+                'file' => UploadedFile::fake()->create($file, 100, 'application/pdf'),
+                'type' => $type,
+            ])->assertCreated();
+        }
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/documents?filter=laudo')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.type', 'Laudo veterinário');
+    }
+
+    public function test_owner_options_cover_volunteers_foster_homes_and_adoptions(): void
+    {
+        $this->seed(AdoptionStatusesTableSeeder::class);
+        [$org, $admin] = $this->orgWithAdmin();
+        [$other] = $this->orgWithAdmin();
+
+        $volunteer = Volunteer::create(['organization_id' => $org->id, 'name' => 'Paula', 'status' => 1]);
+        Volunteer::create(['organization_id' => $other->id, 'name' => 'Paulo de outra ONG', 'status' => 1]);
+        $home = FosterHome::create(['organization_id' => $org->id, 'responsible_name' => 'Casa da Paula']);
+        $adoption = Adoption::create([
+            'organization_id' => $org->id,
+            'animal_id' => $this->makeAnimal($org, 'Pipoca')->id,
+            'adopter_id' => Adopter::create(['organization_id' => $org->id, 'name' => 'Maria'])->id,
+            'adoption_date' => '2026-06-01',
+            'status_id' => (int) DB::table('adoption_statuses')->where('name', 'Pendente')->value('id'),
+            'agreement_signed' => false,
+        ]);
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/documents/owner-options?type=volunteer&filter=Pau')
+            ->assertOk()
+            ->assertExactJson(['data' => [['id' => $volunteer->id, 'name' => 'Paula']]]);
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/documents/owner-options?type=foster_home&filter=Paula')
+            ->assertOk()
+            ->assertExactJson(['data' => [['id' => $home->id, 'name' => 'Casa da Paula']]]);
+
+        // Adoções não têm nome: o rótulo é "#id — animal / adotante", e a
+        // busca procura tanto no animal quanto no adotante.
+        foreach (['Pipoca', 'Maria'] as $term) {
+            $this->actingAs($admin, 'api')
+                ->getJson("/api/documents/owner-options?type=adoption&filter={$term}")
+                ->assertOk()
+                ->assertExactJson(['data' => [['id' => $adoption->id, 'name' => "#{$adoption->id} — Pipoca / Maria"]]]);
+        }
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/documents/owner-options?type=adoption&filter=Inexistente')
+            ->assertOk()
+            ->assertExactJson(['data' => []]);
     }
 
     // ---- helpers ---------------------------------------------------------

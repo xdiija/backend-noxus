@@ -13,9 +13,12 @@
 // latência dispara. 30 VUs é ~50% da capacidade: o uso normal com folga para
 // picos, que é o que se espera de um ambiente bem dimensionado.
 //
-// Perfil:   0 → 30 VUs em 2 min (aumento gradual)
-//           30 VUs por 10 min   (carga sustentada)
+// Perfil:   0 → 30 VUs em 1 min (aumento gradual)
+//           30 VUs por 3 min    (carga sustentada)
 //           30 → 0 VUs em 1 min (desaceleração)
+// Total: 5 min. Os testes anteriores mostraram que a API entra em regime
+// estável em poucos segundos; 3 min de patamar (~5.500 requisições) bastam
+// para um p95 confiável.
 //
 // Critérios de aceitação: os de uso normal (lib/config.js) — falhas < 1%,
 // checks > 99%, p95 de leitura < 500 ms e de escrita < 800 ms, também por
@@ -32,8 +35,8 @@ export const options = {
             executor: 'ramping-vus',
             startVUs: 0,
             stages: [
-                { duration: '2m', target: 30 },
-                { duration: '10m', target: 30 },
+                { duration: '1m', target: 30 },
+                { duration: '3m', target: 30 },
                 { duration: '1m', target: 0 },
             ],
             gracefulRampDown: '30s',

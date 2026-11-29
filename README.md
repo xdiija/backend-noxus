@@ -8,8 +8,8 @@ Este repositório é a entrega do trabalho **N3 de Testes de Software**:
 | Requisito | Onde está |
 |-----------|-----------|
 | Endpoints RESTful + CRUD completo | Recurso **Animais** (`/api/animals`): [docs/testes/crud-animais.md](docs/testes/crud-animais.md) |
-| Testes unitários (sucesso, falha e validação) | PHPUnit em `tests/Unit` e `tests/Feature`: **340 testes** |
-| Cobertura ≥ 90% das linhas | **94,86%** (relatório HTML gerado pelo PHPUnit + PCOV) |
+| Testes unitários (sucesso, falha e validação) | PHPUnit em `tests/Unit` e `tests/Feature`: **380 testes** |
+| Cobertura ≥ 90% das linhas | **100%** de linhas, métodos e classes (relatório HTML gerado pelo PHPUnit + PCOV) |
 | Testes de carga com Grafana k6 | Smoke, average load e stress em `k6/`: [cenários](docs/testes/testes-de-carga.md) e [resultados](docs/testes/resultados-testes-de-carga.md) |
 
 ---
@@ -77,9 +77,9 @@ e os campos estão em [docs/testes/crud-animais.md](docs/testes/crud-animais.md)
 ## 3. Testes unitários e cobertura
 
 ```bash
-docker compose exec app composer test            # roda os 340 testes
+docker compose exec app composer test            # roda os 380 testes
 docker compose exec app composer test:coverage   # testes + relatório de cobertura
-docker compose exec app php vendor/bin/phpunit --testsuite Unit   # só os 80 unitários
+docker compose exec app php vendor/bin/phpunit --testsuite Unit   # só os 89 unitários
 ```
 
 O relatório de cobertura fica em **`coverage/html/index.html`** (abrir no
@@ -87,17 +87,17 @@ navegador). O arquivo Clover fica em `coverage/clover.xml`.
 
 | Cobertura | Resultado |
 |-----------|-----------|
-| Linhas | **94,86%** (3618 / 3814) |
-| Métodos | 90,52% |
-| CRUD de Animais (Controller, Service, DTO, Requests, Resource, Model) | **100%** |
+| Linhas | **100%** (3812 / 3812) |
+| Métodos | **100%** (833 / 833) |
+| Classes | **100%** (232 / 232) |
 
 **O que há em cada suíte:**
 
-- `tests/Unit` (80 testes): unidades isoladas, sem banco. Validação de
+- `tests/Unit` (89 testes): unidades isoladas, sem banco. Validação de
   CPF/CNPJ/telefone, Rules, Enum, DTOs (request em *mock*), controller com o
   Service em *mock*, middleware de permissão, PermissionService (Redis/Cache em
-  *mock*) e o tratamento de exceções.
-- `tests/Feature` (260 testes): cada endpoint via HTTP, com banco de teste.
+  *mock*), o tratamento de exceções e as relações dos models.
+- `tests/Feature` (291 testes): cada endpoint via HTTP, com banco de teste.
   Cenários de sucesso, falha (401, 403, 404, regras de negócio) e validação
   (422), além do isolamento entre organizações.
 
@@ -118,8 +118,8 @@ docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE D
 ```bash
 ./scripts/loadtest-env.sh up      # ambiente de carga: sem debug, sem rate limit, 2000 animais
 ./k6/run.sh smoke                 # ~1 min   — 2 VUs
-./k6/run.sh average-load          # ~13 min  — 30 VUs
-./k6/run.sh stress                # ~18 min  — 30 → 60 → 90 → 120 VUs
+./k6/run.sh average-load          # ~5 min   — 30 VUs
+./k6/run.sh stress                # ~7 min   — 30 → 60 → 90 → 120 VUs
 ./scripts/loadtest-env.sh down    # volta ao ambiente de desenvolvimento
 ```
 
@@ -129,12 +129,12 @@ resultados ficam em `k6/results/` (`.txt`, `.json` e relatório `-report.html`).
 Resumo das execuções completas (relatórios em
 [docs/testes/resultados/](docs/testes/resultados/)):
 
-| | Smoke | Average load | Stress (5 workers) | Stress (16 workers) |
+| | Smoke | Average load | Stress (16 processos) | Stress (5 processos, linha de base) |
 |---|---:|---:|---:|---:|
-| Vazão | 3,4 req/s | 31 req/s | 54 req/s | 59 req/s |
+| Vazão | 3,4 req/s | 28,5 req/s | 77,7 req/s | 68,2 req/s |
 | Falhas | 0% | 0% | 0% | 0% |
-| p95 leitura | 52 ms | 85 ms | 1.578 ms | 935 ms |
-| p95 escrita | 57 ms | 86 ms | 1.565 ms | 914 ms |
+| p95 leitura | 53 ms | 49 ms | 219 ms | 645 ms |
+| p95 escrita | 57 ms | 53 ms | 213 ms | 645 ms |
 | Critérios | ✅ | ✅ | ✅ | ✅ |
 
 O gargalo encontrado (pool do PHP-FPM com 5 processos), a melhoria aplicada e a

@@ -3,8 +3,8 @@
 # run.sh — executa um teste do k6 e guarda os resultados em k6/results/.
 #
 #   ./k6/run.sh smoke            # ~1 min
-#   ./k6/run.sh average-load     # ~13 min
-#   ./k6/run.sh stress           # ~18 min
+#   ./k6/run.sh average-load     # ~5 min
+#   ./k6/run.sh stress           # ~7 min
 #   ./k6/run.sh smoke -e THINK_TIME=0   # argumentos extras vão para o `k6 run`
 #
 # Usa o k6 instalado na máquina, se houver; senão a imagem Docker oficial

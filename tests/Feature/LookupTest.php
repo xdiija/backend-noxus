@@ -238,6 +238,95 @@ class LookupTest extends TestCase
         $this->assertDatabaseMissing('breeds', ['name' => 'Proibida']);
     }
 
+    // ---- Noxus: CRUD completo dos cadastros globais -----------------------
+
+    public function test_noxus_shows_updates_and_deletes_a_tag(): void
+    {
+        $noxus = $this->userWithRole(Role::NOXUS_ROLE);
+        $id = DB::table('tags')->insertGetId(['name' => 'Medroso']);
+
+        $this->actingAs($noxus, 'api')->getJson("/api/tags/{$id}")
+            ->assertOk()->assertJsonPath('data.name', 'Medroso');
+
+        $this->actingAs($noxus, 'api')->putJson("/api/tags/{$id}", ['id' => $id, 'name' => 'Tímido'])
+            ->assertOk()->assertJsonPath('data.name', 'Tímido');
+
+        $this->actingAs($noxus, 'api')->deleteJson("/api/tags/{$id}")->assertNoContent();
+        $this->actingAs($noxus, 'api')->getJson("/api/tags/{$id}")->assertNotFound();
+    }
+
+    public function test_noxus_shows_updates_and_deletes_a_breed(): void
+    {
+        $this->seed(SpeciesTableSeeder::class);
+        $noxus = $this->userWithRole(Role::NOXUS_ROLE);
+        $dogId = DB::table('species')->where('name', 'Cachorro')->value('id');
+        $id = DB::table('breeds')->insertGetId(['species_id' => $dogId, 'name' => 'Vira-lata']);
+
+        $this->actingAs($noxus, 'api')->getJson("/api/breeds/{$id}")
+            ->assertOk()->assertJsonPath('data.name', 'Vira-lata')->assertJsonPath('data.species.name', 'Cachorro');
+
+        $this->actingAs($noxus, 'api')->putJson("/api/breeds/{$id}", ['id' => $id, 'species_id' => $dogId, 'name' => 'SRD'])
+            ->assertOk()->assertJsonPath('data.name', 'SRD');
+
+        $this->actingAs($noxus, 'api')->deleteJson("/api/breeds/{$id}")->assertNoContent();
+        $this->actingAs($noxus, 'api')->getJson("/api/breeds/{$id}")->assertNotFound();
+    }
+
+    public function test_noxus_shows_updates_and_deletes_an_animal_status(): void
+    {
+        $this->seed(AnimalStatusesTableSeeder::class);
+        $noxus = $this->userWithRole(Role::NOXUS_ROLE);
+        $id = DB::table('animal_statuses')->whereNull('organization_id')->where('name', 'Reservado')->value('id');
+        $defaultId = DB::table('animal_statuses')->where('is_default', true)->value('id');
+
+        $this->actingAs($noxus, 'api')->getJson("/api/animal-statuses/{$id}")
+            ->assertOk()->assertJsonPath('data.name', 'Reservado');
+
+        // Atualizar sem marcar como padrão não mexe no status padrão atual.
+        $this->actingAs($noxus, 'api')
+            ->putJson("/api/animal-statuses/{$id}", ['id' => $id, 'name' => 'Reservado p/ adoção', 'is_default' => false])
+            ->assertOk()->assertJsonPath('data.name', 'Reservado p/ adoção');
+        $this->assertDatabaseHas('animal_statuses', ['id' => $defaultId, 'is_default' => true]);
+
+        $this->actingAs($noxus, 'api')->deleteJson("/api/animal-statuses/{$id}")->assertNoContent();
+        $this->actingAs($noxus, 'api')->getJson("/api/animal-statuses/{$id}")->assertNotFound();
+    }
+
+    public function test_noxus_creates_and_shows_an_animal_size(): void
+    {
+        $noxus = $this->userWithRole(Role::NOXUS_ROLE);
+
+        $id = $this->actingAs($noxus, 'api')
+            ->postJson('/api/animal-sizes', ['name' => 'Mini', 'sort_order' => 0])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->assertDatabaseHas('animal_sizes', ['id' => $id, 'name' => 'Mini', 'organization_id' => null]);
+
+        $this->actingAs($noxus, 'api')->getJson("/api/animal-sizes/{$id}")
+            ->assertOk()->assertJsonPath('data.name', 'Mini');
+    }
+
+    public function test_rows_owned_by_an_organization_are_readable_but_not_writable(): void
+    {
+        $this->seed(SpeciesTableSeeder::class);
+        $noxus = $this->userWithRole(Role::NOXUS_ROLE);
+        $dogId = DB::table('species')->where('name', 'Cachorro')->value('id');
+
+        // Linhas legadas com organization_id (ADR-0004): a própria ONG lê,
+        // mas update/delete só alcançam as linhas globais.
+        $tagId = DB::table('tags')->insertGetId(['name' => 'Legado', 'organization_id' => $noxus->organization_id]);
+        $breedId = DB::table('breeds')->insertGetId(['name' => 'Legada', 'species_id' => $dogId, 'organization_id' => $noxus->organization_id]);
+
+        $this->actingAs($noxus, 'api')->getJson("/api/tags/{$tagId}")->assertOk();
+        $this->actingAs($noxus, 'api')->putJson("/api/tags/{$tagId}", ['name' => 'Mudou'])->assertNotFound();
+        $this->actingAs($noxus, 'api')->deleteJson("/api/tags/{$tagId}")->assertNotFound();
+
+        $this->actingAs($noxus, 'api')->getJson("/api/breeds/{$breedId}")->assertOk();
+        $this->actingAs($noxus, 'api')->putJson("/api/breeds/{$breedId}", ['species_id' => $dogId, 'name' => 'Mudou'])->assertNotFound();
+        $this->actingAs($noxus, 'api')->deleteJson("/api/breeds/{$breedId}")->assertNotFound();
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     private function userWithRole(int $roleId): User

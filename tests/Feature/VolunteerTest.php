@@ -156,6 +156,20 @@ class VolunteerTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_index_filter_searches_name_email_and_role(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $this->makeVolunteer($org, 'Paula Vet');
+        Volunteer::create(['organization_id' => $org->id, 'name' => 'Rui', 'role' => 'Veterinária', 'status' => 1]);
+        Volunteer::create(['organization_id' => $org->id, 'name' => 'Lia', 'email' => 'lia@vetclinic.com', 'status' => 1]);
+        $this->makeVolunteer($org, 'Outra');
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/volunteers?filter=vet')
+            ->assertOk()
+            ->assertJsonCount(3, 'data');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

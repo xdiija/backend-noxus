@@ -123,6 +123,35 @@ class AdopterTest extends TestCase
         $this->assertSoftDeleted('adopters', ['id' => $adopter->id]);
     }
 
+    public function test_index_filter_searches_name_cpf_email_and_city(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $byName = $this->makeAdopter($org, 'Carla Campos');
+        $byCity = $this->makeAdopter($org, 'João', ['city' => 'Campos do Jordão']);
+        $byEmail = $this->makeAdopter($org, 'Ana', ['email' => 'ana.campos@example.com']);
+        $this->makeAdopter($org, 'Pedro', ['city' => 'Recife']);
+
+        $ids = collect($this->actingAs($admin, 'api')
+            ->getJson('/api/adopters?filter=campos')
+            ->assertOk()
+            ->json('data'))->pluck('id')->sort()->values()->all();
+
+        $this->assertSame([$byName->id, $byCity->id, $byEmail->id], $ids);
+    }
+
+    public function test_update_edits_the_adopter(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $adopter = $this->makeAdopter($org, 'Maria', ['cpf' => '11144477735']);
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/adopters/{$adopter->id}", $this->payload(['name' => 'Maria Souza', 'city' => 'Campinas']))
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Maria Souza');
+
+        $this->assertDatabaseHas('adopters', ['id' => $adopter->id, 'name' => 'Maria Souza', 'city' => 'Campinas']);
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

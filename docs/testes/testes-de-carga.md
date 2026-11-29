@@ -11,8 +11,8 @@ average load e stress. A preparação do ambiente está em
 cd backend-noxus
 ./scripts/loadtest-env.sh up     # ambiente de carga + massa de dados
 ./k6/run.sh smoke                # ~1 min
-./k6/run.sh average-load         # ~13 min
-./k6/run.sh stress               # ~18 min
+./k6/run.sh average-load         # ~5 min
+./k6/run.sh stress               # ~7 min
 ./scripts/loadtest-env.sh down   # volta ao ambiente de desenvolvimento
 ```
 
@@ -100,6 +100,10 @@ resposta dispara: as requisições passam a esperar na fila. Esse é o "joelho"
 da linha de base. É coerente com 5 workers do PHP-FPM e ~50 ms por requisição
 (5 ÷ 0,05 s ≈ 100 req/s no limite teórico, menos o tempo de banco e rede).
 
+A sondagem foi feita em 28/11. Na rodada final (29/11) o notebook rendeu mais
+e, com 5 workers, o joelho ficou entre 60 e 90 VUs (~88 req/s). As escolhas
+continuam válidas: 30 VUs é uso normal com folga, e o stress passa do joelho.
+
 ## Os três testes
 
 | | Smoke | Average load | Stress |
@@ -107,7 +111,7 @@ da linha de base. É coerente com 5 workers do PHP-FPM e ~50 ms por requisição
 | **Objetivo** | Validar os scripts e medir a API sem concorrência | Desempenho no uso normal, sustentado | Estabilidade e degradação sob uso intenso |
 | **Executor** | `constant-vus` | `ramping-vus` | `ramping-vus` em degraus |
 | **VUs** | 2 | 0 → 30 → 0 | 30 → 60 → 90 → 120 → 0 |
-| **Duração** | 1 min | 13 min (2 min de subida, 10 min de patamar, 1 min de descida) | 18 min (degraus de 3 min com subida de 1 min, descida de 2 min) |
+| **Duração** | 1 min | 5 min (1 min de subida, 3 min de patamar, 1 min de descida) | 7 min (degraus de 1 min com subida de 30 s, descida de 1 min) |
 | **Carga aproximada** | ~3 req/s | ~30 req/s | até ~4× a carga média |
 | **Jornada** | Todas as operações em toda iteração | `journey.js` (80/20) | `journey.js` (80/20) |
 
@@ -122,17 +126,18 @@ resposta "sem fila". Se o smoke falha, não adianta rodar os outros.
 
 **30 VUs ≈ 50% da capacidade medida**: o uso normal esperado com folga para
 picos, como se espera de um ambiente bem dimensionado. A subida gradual
-(2 min) evita que todos os usuários comecem juntos; o patamar de 10 min deixa
-caches, pool de conexões e filas em regime estável antes das medições
-contarem a maior parte. A descida (1 min) encerra sem cortar iterações no
-meio.
+(1 min) evita que todos os usuários comecem juntos. O patamar de 3 min
+(~5.500 requisições) basta para um p95 confiável: as execuções anteriores, com
+10 min de patamar, mostraram que a API entra em regime estável em poucos
+segundos e que o p95 não muda com mais tempo. A descida (1 min) encerra sem
+cortar iterações no meio.
 
 ### Stress test — justificativa
 
 Sobe em degraus a partir da carga média: **1× (30), 2× (60, o joelho),
-3× (90) e 4× (120) VUs**. Cada degrau fica 3 min parado para a fila
-estabilizar e o efeito de cada nível aparecer separado nos gráficos. A descida
-final de 2 min mostra se a API se recupera sozinha quando a carga volta a cair.
+3× (90) e 4× (120) VUs**. Cada degrau sobe em 30 s e fica 1 min parado:
+a fila estabiliza em poucos segundos, e cada nível aparece separado nos
+gráficos. A descida final de 1 min mostra se a API se recupera sozinha quando a carga volta a cair.
 Os thresholds não interrompem o teste: o objetivo é registrar a curva inteira.
 
 ## Critérios de aceitação (thresholds)
@@ -164,4 +169,4 @@ Os thresholds não interrompem o teste: o objetivo é registrar a curva inteira.
 Ver [resultados-testes-de-carga.md](resultados-testes-de-carga.md): execução
 completa dos três testes, comparação de p95, taxa de falhas e req/s, os dois
 gargalos encontrados, a melhoria aplicada (16 workers no PHP-FPM, com o stress
-repetido) e as oportunidades de melhoria.
+rodado com 5 e com 16) e as oportunidades de melhoria.

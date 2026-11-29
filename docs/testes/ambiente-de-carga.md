@@ -74,5 +74,6 @@ em [resultados-testes-de-carga.md](resultados-testes-de-carga.md)). Para
 reproduzir a linha de base:
 
 ```bash
-PHP_FPM_MAX_CHILDREN=5 docker compose up -d app
+PHP_FPM_MAX_CHILDREN=5 PHP_FPM_START_SERVERS=2 PHP_FPM_MIN_SPARE_SERVERS=1 \
+  PHP_FPM_MAX_SPARE_SERVERS=3 docker compose up -d app
 ```

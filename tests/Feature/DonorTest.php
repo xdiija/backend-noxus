@@ -141,6 +141,20 @@ class DonorTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_index_filter_searches_name_email_and_phone(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        Donor::create(['organization_id' => $org->id, 'name' => 'Padaria Central']);
+        Donor::create(['organization_id' => $org->id, 'name' => 'Ana', 'email' => 'contato@central.com']);
+        Donor::create(['organization_id' => $org->id, 'name' => 'Bruno', 'phone' => '11999990000']);
+        $this->makeDonor($org, 'Outro');
+
+        $this->actingAs($admin, 'api')->getJson('/api/donors?filter=central')
+            ->assertOk()->assertJsonCount(2, 'data');
+        $this->actingAs($admin, 'api')->getJson('/api/donors?filter=99999')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Bruno');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

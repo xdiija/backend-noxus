@@ -226,6 +226,23 @@ class AdoptionTest extends TestCase
             ->assertJsonFragment(['id' => $adopter->id, 'name' => 'Maria']);
     }
 
+    public function test_adoption_status_options_show_global_and_own_org_statuses_in_order(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        [$other] = $this->orgWithAdmin();
+        DB::table('adoption_statuses')->insert([
+            ['organization_id' => $org->id, 'name' => 'Em análise', 'sort_order' => 0],
+            ['organization_id' => $other->id, 'name' => 'De outra ONG', 'sort_order' => 0],
+        ]);
+
+        $names = collect($this->actingAs($admin, 'api')
+            ->getJson('/api/adoption-statuses')
+            ->assertOk()
+            ->json('data'))->pluck('name')->all();
+
+        $this->assertSame(['Em análise', 'Pendente', 'Concluída', 'Devolvida', 'Cancelada'], $names);
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

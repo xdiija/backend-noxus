@@ -275,6 +275,24 @@ class FosterPlacementTest extends TestCase
         $this->assertDatabaseMissing('animal_foster_homes', ['id' => $stay->id]);
     }
 
+    public function test_update_rejects_entry_date_after_the_exit_date(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $home = $this->makeFosterHome($org);
+        $animal = $this->makeAnimal($org, 'Rex');
+        $stay = $this->openStay($home, $animal, '2026-06-01', '2026-06-10');
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/foster-homes/{$home->id}/placements/{$stay->id}", [
+                'animal_id' => $animal->id,
+                'entry_date' => '2026-06-15',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.entry_date.0', 'A data de entrada não pode ser posterior à data de saída.');
+
+        $this->assertDatabaseHas('animal_foster_homes', ['id' => $stay->id, 'entry_date' => '2026-06-01']);
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

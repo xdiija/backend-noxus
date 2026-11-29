@@ -12,9 +12,10 @@
 //   90 VUs   3×  acima da capacidade da linha de base
 //  120 VUs   4×  sobrecarga
 //
-// Cada degrau é mantido por 3 min para a fila do servidor estabilizar e a
-// medição refletir o regime, não a transição. A descida final (2 min) mostra
-// se a API se recupera sem reiniciar.
+// Cada degrau sobe em 30 s e fica 1 min parado, o bastante para a fila do
+// servidor estabilizar (leva poucos segundos) e cada nível aparecer separado
+// nos gráficos. A descida final (1 min) mostra se a API se recupera sem
+// reiniciar. Total: 7 min.
 //
 // Critérios de aceitação (mais folgados que os de uso normal: aqui se aceita
 // degradação, não colapso):
@@ -34,15 +35,15 @@ export const options = {
             executor: 'ramping-vus',
             startVUs: 0,
             stages: [
+                { duration: '30s', target: 30 },
                 { duration: '1m', target: 30 },
-                { duration: '3m', target: 30 },
+                { duration: '30s', target: 60 },
                 { duration: '1m', target: 60 },
-                { duration: '3m', target: 60 },
+                { duration: '30s', target: 90 },
                 { duration: '1m', target: 90 },
-                { duration: '3m', target: 90 },
+                { duration: '30s', target: 120 },
                 { duration: '1m', target: 120 },
-                { duration: '3m', target: 120 },
-                { duration: '2m', target: 0 },
+                { duration: '1m', target: 0 },
             ],
             gracefulRampDown: '30s',
         },

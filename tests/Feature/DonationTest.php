@@ -241,6 +241,20 @@ class DonationTest extends TestCase
             ->assertJsonMissing(['name' => 'Estranho']);
     }
 
+    public function test_index_filter_searches_donor_name_notes_and_linked_donor(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $this->makeDonation($org, ['donor_name' => 'Mercado Bom Preço']);
+        $this->makeDonation($org, ['notes' => 'Entregue pelo Mercado']);
+        $this->makeDonation($org, ['donor_id' => $this->makeDonor($org, 'Mercado da Esquina')->id]);
+        $this->makeDonation($org, ['donor_name' => 'Farmácia']);
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/donations?filter=mercado')
+            ->assertOk()
+            ->assertJsonCount(3, 'data');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

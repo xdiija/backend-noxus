@@ -208,6 +208,20 @@ class UserTest extends TestCase
             ->assertJson(['message' => 'Não é possível excluir o próprio usuário.']);
     }
 
+    public function test_noxus_sees_users_of_every_organization(): void
+    {
+        $noxus = $this->makeUser(Role::NOXUS_ROLE, $this->org);
+        $elsewhere = $this->makeUser(AccessIds::REGULAR_ROLE, $this->makeOrganization('Outra ONG'));
+
+        $ids = collect($this->actingAs($noxus, 'api')->getJson('/api/users?per_page=50')->assertOk()->json('data'))
+            ->pluck('id');
+
+        $this->assertContains($this->admin->id, $ids);
+        $this->assertContains($elsewhere->id, $ids, 'Noxus não é limitado à própria organização');
+
+        $this->actingAs($noxus, 'api')->getJson("/api/users/{$elsewhere->id}")->assertOk();
+    }
+
     private function payloadFor(User $user, array $overrides = []): array
     {
         return $overrides + [

@@ -188,6 +188,19 @@ class ExpenseTest extends TestCase
         $this->assertFalse($names->contains('Categoria Alheia'));
     }
 
+    public function test_index_filter_searches_description_and_category(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $this->makeExpense($org, 'Ração premium');
+        $this->makeExpense($org, 'Conta de luz');
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/expenses?filter=ração')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.description', 'Ração premium');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

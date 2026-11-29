@@ -117,10 +117,7 @@ class UserService
             return $query->where('role_id', '!=', Role::NOXUS_ROLE);
         }
 
-        if (PermissionService::isRegularUser()) {
-            return $query->whereNotIn('role_id', [Role::NOXUS_ROLE, Role::ADMIN_ROLE]);
-        }
-
-        return $query;
+        // Any other role is a regular user (PermissionService::isRegularUser).
+        return $query->whereNotIn('role_id', [Role::NOXUS_ROLE, Role::ADMIN_ROLE]);
     }
 }

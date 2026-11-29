@@ -101,6 +101,56 @@ class AdoptionFollowUpTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_update_changes_the_follow_up(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $adoption = $this->makeAdoption($org);
+        $followUp = $adoption->followUps()->create(['follow_up_date' => '2026-07-01', 'status_id' => $this->followUpStatusId('Agendado')]);
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/adoptions/{$adoption->id}/follow-ups/{$followUp->id}", [
+                'follow_up_date' => '2026-07-02',
+                'status_id' => $this->followUpStatusId('Contatado'),
+                'contact_method' => 'WhatsApp',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.contact_method', 'WhatsApp')
+            ->assertJsonPath('data.status.name', 'Contatado');
+    }
+
+    public function test_destroy_removes_the_follow_up(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $adoption = $this->makeAdoption($org);
+        $followUp = $adoption->followUps()->create(['follow_up_date' => '2026-07-01', 'status_id' => $this->followUpStatusId('Agendado')]);
+
+        $this->actingAs($admin, 'api')
+            ->deleteJson("/api/adoptions/{$adoption->id}/follow-ups/{$followUp->id}")
+            ->assertNoContent();
+
+        $this->assertNull($adoption->followUps()->find($followUp->id));
+    }
+
+    public function test_follow_up_status_options_show_global_and_own_org_statuses(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        [$other] = $this->orgWithAdmin();
+        DB::table('adoption_follow_up_statuses')->insert([
+            ['organization_id' => $org->id, 'name' => 'Visita presencial'],
+            ['organization_id' => $other->id, 'name' => 'De outra ONG'],
+        ]);
+
+        $names = collect($this->actingAs($admin, 'api')
+            ->getJson('/api/adoption-follow-up-statuses')
+            ->assertOk()
+            ->json('data'))->pluck('name');
+
+        $this->assertCount(6, $names); // 5 padrões + o da própria ONG
+        $this->assertContains('Visita presencial', $names);
+        $this->assertNotContains('De outra ONG', $names);
+        $this->assertSame($names->sort()->values()->all(), $names->all(), 'ordenado por nome');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

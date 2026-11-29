@@ -159,6 +159,20 @@ class SurgeryTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_index_lists_the_surgeries_of_the_animal(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($org);
+        $animal->surgeries()->create(['organization_id' => $org->id, 'surgery_date' => '2026-06-05', 'procedure' => 'Sutura']);
+        $animal->surgeries()->create(['organization_id' => $org->id, 'surgery_date' => '2026-07-05', 'procedure' => 'Castração']);
+
+        $this->actingAs($admin, 'api')
+            ->getJson("/api/animals/{$animal->id}/surgeries")
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.procedure', 'Castração');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**

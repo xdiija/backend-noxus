@@ -160,6 +160,19 @@ class FosterHomeTest extends TestCase
             ->assertJsonFragment(['name' => 'Rex']);
     }
 
+    public function test_index_filter_searches_responsible_and_address(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $this->makeFosterHome($org, 'Casa da Ana');
+        FosterHome::create(['organization_id' => $org->id, 'responsible_name' => 'Bruno', 'address' => 'Rua das Anas, 10']);
+        $this->makeFosterHome($org, 'Carlos');
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/foster-homes?filter=ana')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     /**
