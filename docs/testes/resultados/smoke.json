@@ -1,0 +1,1039 @@
+{
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 64333.841765
+  },
+  "metrics": {
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 450,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1.0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{name:GET /animals}": {
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 45.22177296666666,
+        "min": 24.355815,
+        "med": 46.3171975,
+        "p(90)": 52.6040002,
+        "p(95)": 53.857690999999996,
+        "p(99)": 57.94460225,
+        "max": 59.272244
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0.012614,
+        "med": 0.037361,
+        "p(90)": 0.061404000000000014,
+        "p(95)": 0.07444139999999999,
+        "p(99)": 0.15831632000000004,
+        "max": 0.319265,
+        "avg": 0.042768792626728155
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 2,
+        "min": 2,
+        "max": 2
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 120690,
+        "rate": 1875.995536546052
+      }
+    },
+    "http_req_duration{op:write}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 37.9424635,
+        "p(90)": 53.63877560000001,
+        "p(95)": 57.4254758,
+        "p(99)": 63.4513364,
+        "max": 65.106683,
+        "avg": 36.763868822222236,
+        "min": 15.753901
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 0,
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0
+      }
+    },
+    "group_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 3137.7919808,
+        "p(95)": 3142.9689526999996,
+        "p(99)": 3153.91193287,
+        "max": 3159.605968,
+        "avg": 2126.5322217333323,
+        "min": 1104.499243,
+        "med": 2118.6593125
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 217,
+        "rate": 3.3730303374802664
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 37.042437,
+        "p(90)": 52.6033478,
+        "p(95)": 57.910655799999994,
+        "p(99)": 81.69081264,
+        "max": 100.301028,
+        "avg": 36.40814027188941,
+        "min": 10.562782
+      }
+    },
+    "http_req_duration{name:POST /animals}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 47.938337833333335,
+        "min": 30.239567,
+        "med": 47.8227185,
+        "p(90)": 58.5534143,
+        "p(95)": 61.38789964999999,
+        "p(99)": 64.56730040000001,
+        "max": 65.106683
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{name:DELETE /animals/{id}}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 29.48209265,
+        "p(99)": 31.738855750000003,
+        "max": 32.639226,
+        "avg": 23.190111566666666,
+        "min": 15.753901,
+        "med": 23.32291,
+        "p(90)": 29.0666915
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0.003897,
+        "med": 0.009878,
+        "p(90)": 0.013686,
+        "p(95)": 0.015,
+        "p(99)": 0.25909340000000086,
+        "max": 0.416219,
+        "avg": 0.014958276497695842
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 4295.82659148,
+        "max": 4298.622536,
+        "avg": 4253.235261933334,
+        "min": 4220.575873,
+        "med": 4252.636844000001,
+        "p(90)": 4275.613228,
+        "p(95)": 4283.3309959
+      }
+    },
+    "http_req_failed": {
+      "contains": "default",
+      "values": {
+        "fails": 217,
+        "rate": 0,
+        "passes": 0
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate"
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.15361500000000003,
+        "min": 0.044395,
+        "med": 0.120419,
+        "p(90)": 0.2770868,
+        "p(95)": 0.33736739999999965,
+        "p(99)": 0.48356424000000003,
+        "max": 0.837146
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 57.70650699999999,
+        "p(99)": 81.19956804,
+        "max": 99.9958,
+        "avg": 36.21175647926266,
+        "min": 10.39261,
+        "med": 36.926528,
+        "p(90)": 52.3369658
+      }
+    },
+    "http_req_duration{op:read}": {
+      "values": {
+        "p(99)": 55.18721033,
+        "max": 59.272244,
+        "avg": 34.03778154166667,
+        "min": 10.562782,
+        "med": 34.6039445,
+        "p(90)": 50.492667,
+        "p(95)": 52.581428349999996
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_duration{name:GET /animals/{id}}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 42.749741660000005,
+        "max": 42.941532,
+        "avg": 33.72494126666667,
+        "min": 23.898794,
+        "med": 33.7732925,
+        "p(90)": 42.0738383,
+        "p(95)": 42.1988287
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 10.562782,
+        "med": 37.042437,
+        "p(90)": 52.6033478,
+        "p(95)": 57.910655799999994,
+        "p(99)": 81.69081264,
+        "max": 100.301028,
+        "avg": 36.40814027188941
+      }
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.003452391705069124,
+        "min": 0,
+        "med": 0,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0.1522021200000006,
+        "max": 0.294919
+      }
+    },
+    "http_req_duration{name:GET /animals?filter}": {
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 52.8192934,
+        "p(99)": 54.6249493,
+        "max": 55.302862,
+        "avg": 42.302972233333335,
+        "min": 21.131274,
+        "med": 45.5502185,
+        "p(90)": 52.5428177
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 856361,
+        "rate": 13311.205681266996
+      }
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 2,
+        "min": 2,
+        "max": 2
+      }
+    },
+    "iterations": {
+      "contains": "default",
+      "values": {
+        "rate": 0.46631755817699533,
+        "count": 30
+      },
+      "type": "counter"
+    },
+    "http_req_duration{name:PUT /animals/{id}}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 49.059385,
+        "avg": 39.16315706666667,
+        "min": 27.557177,
+        "med": 39.357403,
+        "p(90)": 45.495883,
+        "p(95)": 46.38203255,
+        "p(99)": 48.3621612
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    }
+  },
+  "setup_data": {
+    "pages": 200,
+    "sizes": [
+      5,
+      1,
+      2,
+      3,
+      4
+    ],
+    "species": [
+      1,
+      2
+    ],
+    "statuses": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0Ojg5ODkvYXBpL2F1dGgvbG9naW4iLCJpYXQiOjE3OTU5NTEzMjgsImV4cCI6MTc5NTk1NDkyOCwibmJmIjoxNzk1OTUxMzI4LCJqdGkiOiJJR1VmeHlHaklKbW1ORUlYIiwic3ViIjoiNyIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.HftVXzDs5xk0tg0FNI10lNPpfdVBY-uhnfjDX-VJvTQ",
+    "ids": [
+      32702,
+      32701,
+      32700,
+      32699,
+      32698,
+      32697,
+      32696,
+      32695,
+      32694,
+      32693,
+      32692,
+      32691,
+      32690,
+      32689,
+      32688,
+      32687,
+      32686,
+      32685,
+      32684,
+      32683,
+      32682,
+      32681,
+      32680,
+      32679,
+      32678,
+      32677,
+      32676,
+      32675,
+      32674,
+      32673,
+      32672,
+      32671,
+      32670,
+      32669,
+      32668,
+      32667,
+      32666,
+      32665,
+      32664,
+      32663,
+      32662,
+      32661,
+      32660,
+      32659,
+      32658,
+      32657,
+      32656,
+      32655,
+      32654,
+      32653,
+      32652,
+      32651,
+      32650,
+      32649,
+      32648,
+      32647,
+      32646,
+      32645,
+      32644,
+      32643,
+      32642,
+      32641,
+      32640,
+      32639,
+      32638,
+      32637,
+      32636,
+      32635,
+      32634,
+      32633,
+      32632,
+      32631,
+      32630,
+      32629,
+      32628,
+      32627,
+      32626,
+      32625,
+      32624,
+      32623,
+      32622,
+      32621,
+      32620,
+      32619,
+      32618,
+      32617,
+      32616,
+      32615,
+      32614,
+      32613,
+      32612,
+      32611,
+      32610,
+      32609,
+      32608,
+      32607,
+      32606,
+      32605,
+      32604,
+      32603,
+      32602,
+      32601,
+      32600,
+      32599,
+      32598,
+      32597,
+      32596,
+      32595,
+      32594,
+      32593,
+      32592,
+      32591,
+      32590,
+      32589,
+      32588,
+      32587,
+      32586,
+      32585,
+      32584,
+      32583,
+      32582,
+      32581,
+      32580,
+      32579,
+      32578,
+      32577,
+      32576,
+      32575,
+      32574,
+      32573,
+      32572,
+      32571,
+      32570,
+      32569,
+      32568,
+      32567,
+      32566,
+      32565,
+      32564,
+      32563,
+      32562,
+      32561,
+      32560,
+      32559,
+      32558,
+      32557,
+      32556,
+      32555,
+      32554,
+      32553,
+      32552,
+      32551,
+      32550,
+      32549,
+      32548,
+      32547,
+      32546,
+      32545,
+      32544,
+      32543,
+      32542,
+      32541,
+      32540,
+      32539,
+      32538,
+      32537,
+      32536,
+      32535,
+      32534,
+      32533,
+      32532,
+      32531,
+      32530,
+      32529,
+      32528,
+      32527,
+      32526,
+      32525,
+      32524,
+      32523,
+      32522,
+      32521,
+      32520,
+      32519,
+      32518,
+      32517,
+      32516,
+      32515,
+      32514,
+      32513,
+      32512,
+      32511,
+      32510,
+      32509,
+      32508,
+      32507,
+      32506,
+      32505,
+      32504,
+      32503,
+      32502,
+      32501,
+      32500,
+      32499,
+      32498,
+      32497,
+      32496,
+      32495,
+      32494,
+      32493,
+      32492,
+      32491,
+      32490,
+      32489,
+      32488,
+      32487,
+      32486,
+      32485,
+      32484,
+      32483,
+      32482,
+      32481,
+      32480,
+      32479,
+      32478,
+      32477,
+      32476,
+      32475,
+      32474,
+      32473,
+      32472,
+      32471,
+      32470,
+      32469,
+      32468,
+      32467,
+      32466,
+      32465,
+      32464,
+      32463,
+      32462,
+      32461,
+      32460,
+      32459,
+      32458,
+      32457,
+      32456,
+      32455,
+      32454,
+      32453,
+      32452,
+      32451,
+      32450,
+      32449,
+      32448,
+      32447,
+      32446,
+      32445,
+      32444,
+      32443,
+      32442,
+      32441,
+      32440,
+      32439,
+      32438,
+      32437,
+      32436,
+      32435,
+      32434,
+      32433,
+      32432,
+      32431,
+      32430,
+      32429,
+      32428,
+      32427,
+      32426,
+      32425,
+      32424,
+      32423,
+      32422,
+      32421,
+      32420,
+      32419,
+      32418,
+      32417,
+      32416,
+      32415,
+      32414,
+      32413,
+      32412,
+      32411,
+      32410,
+      32409,
+      32408,
+      32407,
+      32406,
+      32405,
+      32404,
+      32403,
+      32402,
+      32401,
+      32400,
+      32399,
+      32398,
+      32397,
+      32396,
+      32395,
+      32394,
+      32393,
+      32392,
+      32391,
+      32390,
+      32389,
+      32388,
+      32387,
+      32386,
+      32385,
+      32384,
+      32383,
+      32382,
+      32381,
+      32380,
+      32379,
+      32378,
+      32377,
+      32376,
+      32375,
+      32374,
+      32373,
+      32372,
+      32371,
+      32370,
+      32369,
+      32368,
+      32367,
+      32366,
+      32365,
+      32364,
+      32363,
+      32362,
+      32361,
+      32360,
+      32359,
+      32358,
+      32357,
+      32356,
+      32355,
+      32354,
+      32353,
+      32352,
+      32351,
+      32350,
+      32349,
+      32348,
+      32347,
+      32346,
+      32345,
+      32344,
+      32343,
+      32342,
+      32341,
+      32340,
+      32339,
+      32338,
+      32337,
+      32336,
+      32335,
+      32334,
+      32333,
+      32332,
+      32331,
+      32330,
+      32329,
+      32328,
+      32327,
+      32326,
+      32325,
+      32324,
+      32323,
+      32322,
+      32321,
+      32320,
+      32319,
+      32318,
+      32317,
+      32316,
+      32315,
+      32314,
+      32313,
+      32312,
+      32311,
+      32310,
+      32309,
+      32308,
+      32307,
+      32306,
+      32305,
+      32304,
+      32303,
+      32302,
+      32301,
+      32300,
+      32299,
+      32298,
+      32297,
+      32296,
+      32295,
+      32294,
+      32293,
+      32292,
+      32291,
+      32290,
+      32289,
+      32288,
+      32287,
+      32286,
+      32285,
+      32284,
+      32283,
+      32282,
+      32281,
+      32280,
+      32279,
+      32278,
+      32277,
+      32276,
+      32275,
+      32274,
+      32273,
+      32272,
+      32271,
+      32270,
+      32269,
+      32268,
+      32267,
+      32266,
+      32265,
+      32264,
+      32263,
+      32262,
+      32261,
+      32260,
+      32259,
+      32258,
+      32257,
+      32256,
+      32255,
+      32254,
+      32253,
+      32252,
+      32251,
+      32250,
+      32249,
+      32248,
+      32247,
+      32246,
+      32245,
+      32244,
+      32243,
+      32242,
+      32241,
+      32240,
+      32239,
+      32238,
+      32237,
+      32236,
+      32235,
+      32234,
+      32233,
+      32232,
+      32231,
+      32230,
+      32229,
+      32228,
+      32227,
+      32226,
+      32225,
+      32224,
+      32223,
+      32222,
+      32221,
+      32220,
+      32219,
+      32218,
+      32217,
+      32216,
+      32215,
+      32214,
+      32213,
+      32212,
+      32211,
+      32210,
+      32209,
+      32208,
+      32207,
+      32206,
+      32205,
+      32204,
+      32203
+    ],
+    "names": [
+      "Rex",
+      "Luna",
+      "Thor",
+      "Mel",
+      "Bidu",
+      "Pipoca",
+      "Nina",
+      "Amora"
+    ]
+  },
+  "root_group": {
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "name": "consultar animais",
+        "path": "::consultar animais",
+        "id": "c2f2e79ab9264b883fda3ee7a47d3e4b",
+        "groups": [],
+        "checks": [
+            {
+              "path": "::consultar animais::listar: status 200",
+              "id": "0f1bced7f51e95877b5be3cc228f319c",
+              "passes": 30,
+              "fails": 0,
+              "name": "listar: status 200"
+            },
+            {
+              "id": "eed2c1b05c7e420dd0f993802d1bfb70",
+              "passes": 30,
+              "fails": 0,
+              "name": "listar: página com animais",
+              "path": "::consultar animais::listar: página com animais"
+            },
+            {
+              "name": "listar: página certa",
+              "path": "::consultar animais::listar: página certa",
+              "id": "5105e641b061923d25fbe98542733721",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "consultar: status 200",
+              "path": "::consultar animais::consultar: status 200",
+              "id": "b79ecce39e6772274f41e854d3446314",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "consultar: animal pedido",
+              "path": "::consultar animais::consultar: animal pedido",
+              "id": "795a0d64113dcb03f8dd07088b5ccc9e",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "passes": 30,
+              "fails": 0,
+              "name": "buscar: status 200",
+              "path": "::consultar animais::buscar: status 200",
+              "id": "80dabc0a93007d40955c10f2fcf3addf"
+            },
+            {
+              "passes": 30,
+              "fails": 0,
+              "name": "buscar: só o status pedido",
+              "path": "::consultar animais::buscar: só o status pedido",
+              "id": "f86d83f14cec0baf2455332142c2be79"
+            }
+          ]
+      },
+      {
+        "name": "cadastrar, editar e excluir",
+        "path": "::cadastrar, editar e excluir",
+        "id": "0fc360a88be5cbf90658d6184f0e53b2",
+        "groups": [],
+        "checks": [
+            {
+              "name": "criar: status 201",
+              "path": "::cadastrar, editar e excluir::criar: status 201",
+              "id": "7b0999103e4a7edca3e4ee097aed6016",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "passes": 30,
+              "fails": 0,
+              "name": "criar: devolve o id",
+              "path": "::cadastrar, editar e excluir::criar: devolve o id",
+              "id": "15e6a00d6b7be0db12e4459716644fcd"
+            },
+            {
+              "name": "criar: grava o nome",
+              "path": "::cadastrar, editar e excluir::criar: grava o nome",
+              "id": "162b0c042f031778a3ab6c1b19230409",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "atualizar: status 200",
+              "path": "::cadastrar, editar e excluir::atualizar: status 200",
+              "id": "f96ee8b75f73de166b3fcab1066977d8",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "name": "atualizar: nome novo",
+              "path": "::cadastrar, editar e excluir::atualizar: nome novo",
+              "id": "633f92b1fcbf0b58dfcb0e1f9635dd6b",
+              "passes": 30,
+              "fails": 0
+            },
+            {
+              "id": "b08b5c8a0ced245efc024fb4340b180f",
+              "passes": 30,
+              "fails": 0,
+              "name": "atualizar: castrado",
+              "path": "::cadastrar, editar e excluir::atualizar: castrado"
+            },
+            {
+              "id": "905c2bcf022f7821dbb00f1d3e70e23f",
+              "passes": 30,
+              "fails": 0,
+              "name": "excluir: status 204",
+              "path": "::cadastrar, editar e excluir::excluir: status 204"
+            },
+            {
+              "name": "excluir: animal some (404)",
+              "path": "::cadastrar, editar e excluir::excluir: animal some (404)",
+              "id": "1afa051a3af17848ccc372936d07d307",
+              "passes": 30,
+              "fails": 0
+            }
+          ]
+      }
+    ],
+    "checks": [],
+    "name": ""
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "p(90)",
+      "p(95)",
+      "p(99)",
+      "max"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  }
+}

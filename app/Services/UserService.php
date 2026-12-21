@@ -4,78 +4,46 @@ namespace App\Services;
 
 use App\DTOs\User\CreateUserDTO;
 use App\DTOs\User\UpdateUserDTO;
+use App\Exceptions\BusinessRuleException;
 use App\Exceptions\User\InvalidPasswordChangeException;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
 
 class UserService
 {
     public function list(int $perPage = 10, string $filter = ''): LengthAwarePaginator
     {
-        $query = User::with('roles');
+        $query = $this->visibleQuery();
 
-        if (!empty($filter)) {
+        if (! empty($filter)) {
             $query->where('name', 'like', "%{$filter}%");
         }
 
-        if (PermissionService::isNoxusUser()) {
-            return $query->paginate($perPage);
-        }
-
-        if (PermissionService::isAdminUser()) {
-            $query->whereDoesntHave('roles', function ($roleQuery) {
-                $roleQuery->where('roles.id', 1);
-            });
-            return $query->paginate($perPage);
-        }
-
-        if (PermissionService::isRegularUser()) {
-            $query->whereDoesntHave('roles', function ($roleQuery) {
-                $roleQuery->whereIn('roles.id', [1, 2]);
-            });
-        }
-            
         return $query->paginate($perPage);
     }
 
     public function find(string $id): User
     {
-        $query = User::with('roles');
-
-        if (PermissionService::isNoxusUser()) {
-            return $query->findOrFail($id);
-        }
-
-        if (PermissionService::isAdminUser()) {
-            $query->whereDoesntHave('roles', function ($roleQuery) {
-                $roleQuery->where('roles.id', 1);
-            });
-            return $query->findOrFail($id);
-        }
-
-        if (PermissionService::isRegularUser()) {
-            $query->whereDoesntHave('roles', function ($roleQuery) {
-                $roleQuery->whereIn('roles.id', [1, 2]);
-            });
-        }
-
-        return $query->findOrFail($id);
+        return $this->visibleQuery()->findOrFail($id);
     }
 
     public function create(CreateUserDTO $dto): User
     {
         $data = $dto->toArray();
         $data['password'] = bcrypt($data['password']);
+        // New users belong to the same organization as their creator.
+        $data['organization_id'] = auth()->user()?->organization_id;
         $user = User::create($data);
-        $user->roles()->sync($dto->roles);
 
         return $user;
     }
 
     public function update(string $id, UpdateUserDTO $dto): User
     {
-        $user = User::findOrFail($id);
+        $user = $this->visibleQuery()->findOrFail($id);
         $data = $dto->toArray();
 
         if (isset($data['password'])) {
@@ -83,7 +51,6 @@ class UserService
         }
 
         $user->update($data);
-        $user->roles()->sync($dto->roles);
         User::forgetUserPermissionsCache();
 
         return $user;
@@ -91,7 +58,11 @@ class UserService
 
     public function changeStatus(string $id): User
     {
-        $user = User::findOrFail($id);
+        if ((int) $id === (int) auth()->id()) {
+            throw new BusinessRuleException('Não é possível alterar o status do próprio usuário.');
+        }
+
+        $user = $this->visibleQuery()->findOrFail($id);
         $user->status = $user->status === 1 ? 2 : 1;
         $user->save();
 
@@ -106,7 +77,7 @@ class UserService
 
         $user = User::findOrFail($id);
 
-        if (!Hash::check($data['old_password'], $user->password)) {
+        if (! Hash::check($data['old_password'], $user->password)) {
             throw new InvalidPasswordChangeException('old_password', 'Senha antiga incorreta!');
         }
 
@@ -117,8 +88,36 @@ class UserService
 
     public function delete(string $id): void
     {
-        $user = User::findOrFail($id);
-        $user->roles()->detach();
+        if ((int) $id === (int) auth()->id()) {
+            throw new BusinessRuleException('Não é possível excluir o próprio usuário.');
+        }
+
+        $user = $this->visibleQuery()->findOrFail($id);
         $user->delete();
+    }
+
+    /**
+     * Users the authenticated user is allowed to see/act on, filtered by role
+     * visibility: Noxus sees all; Admin excludes the Noxus role; regular users
+     * exclude both the Noxus and Admin roles.
+     */
+    private function visibleQuery(): Builder
+    {
+        $query = User::with(['role', 'organization']);
+
+        // Noxus is a cross-tenant super-admin: sees users of every organization.
+        if (PermissionService::isNoxusUser()) {
+            return $query;
+        }
+
+        // Everyone else is confined to their own organization.
+        $query->where('organization_id', auth()->user()?->organization_id);
+
+        if (PermissionService::isAdminUser()) {
+            return $query->where('role_id', '!=', Role::NOXUS_ROLE);
+        }
+
+        // Any other role is a regular user (PermissionService::isRegularUser).
+        return $query->whereNotIn('role_id', [Role::NOXUS_ROLE, Role::ADMIN_ROLE]);
     }
 }

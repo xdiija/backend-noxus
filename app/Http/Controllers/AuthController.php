@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Controller;
 use App\Enums\Status;
+use App\Services\PermissionService;
 
 class AuthController extends Controller
 {
     protected MenuController $menuController;
+
     /**
      * Create a new AuthController instance.
      *
@@ -32,14 +32,23 @@ class AuthController extends Controller
         if (! $token = auth()->attempt($credentials)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
-        
-        if(auth()->user()->status != Status::ACTIVE->value){
-            return response()->json(['error' => 'Unauthorized'], 401);
+
+        if (auth()->user()->status != Status::ACTIVE->value) {
+            return response()->json(['error' => 'inactive_user', 'message' => 'Usuário inativo.'], 401);
         }
 
-        $user = ['name' => auth()->user()->name];
+        $authUser = auth()->user();
+        $user = [
+            'name' => $authUser->name,
+            'organization' => $authUser->organization ? [
+                'id' => $authUser->organization->id,
+                'name' => $authUser->organization->name,
+            ] : null,
+        ];
         $menus = $this->menuController->getByRoles()->resolve();
-        return $this->respondWithToken($token, $user, $menus);
+        $permissions = PermissionService::permissionsMap();
+
+        return $this->respondWithToken($token, $user, $menus, $permissions);
     }
 
     /**
@@ -50,11 +59,17 @@ class AuthController extends Controller
     public function me()
     {
         $user = auth()->user();
+
         return response()->json([
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'roles' => $user->roles,
+            'role' => $user->role,
+            'organization' => $user->organization ? [
+                'id' => $user->organization->id,
+                'name' => $user->organization->name,
+            ] : null,
+            'permissions' => PermissionService::permissionsMap(),
         ]);
     }
 
@@ -66,9 +81,9 @@ class AuthController extends Controller
     public function logout()
     {
         $cookie = cookie()->forget('token');
-        
+
         auth()->logout();
-        
+
         return response()
             ->json(['message' => 'Successfully logged out'])
             ->withCookie($cookie);
@@ -87,21 +102,20 @@ class AuthController extends Controller
     /**
      * Get the token array structure.
      *
-     * @param  string $token
-     *
+     * @param  string  $token
      * @return \Illuminate\Http\JsonResponse
      */
-    protected function respondWithToken($token, $user = [], $menus = [])
+    protected function respondWithToken($token, $user = [], $menus = [], $permissions = [])
     {
         $cookie = cookie(
-            'token', 
-            $token, 
+            'token',
+            $token,
             auth()->factory()->getTTL(), // minutes
-            null, 
-            null, 
+            null,
+            null,
             true,  // Secure
             true,  // HttpOnly
-            false, 
+            false,
             'None'
         );
 
@@ -109,9 +123,9 @@ class AuthController extends Controller
             ->json([
                 'user' => $user,
                 'menus' => $menus,
-                'expires_in' => auth()->factory()->getTTL() * 60
+                'permissions' => $permissions,
+                'expires_in' => auth()->factory()->getTTL() * 60,
             ])
             ->withCookie($cookie);
     }
-
 }

@@ -19,44 +19,37 @@ class StoreUpdateMenuRequest extends FormRequest
                 'required',
                 'min:3',
                 'max:255',
-                Rule::unique('menus')->whereNull('deleted_at')->ignore($this->id)
-            ],
-            'key' => [
-                // Set once on create, immutable afterwards. Backs check.permissions:<key>,<action>.
-                $this->isMethod('post') ? 'required' : 'prohibited',
-                'string',
-                'max:255',
-                'regex:/^[a-z0-9_]+$/',
-                Rule::unique('menus')->whereNull('deleted_at')->ignore($this->id)
+                Rule::unique('menus')->whereNull('deleted_at')->ignore($this->id),
             ],
             'route' => [
+                // Backs check.permissions:<route-without-slash>,<action> for leaf menus.
                 'nullable',
                 'string',
                 'max:255',
-                Rule::unique('menus')->whereNull('deleted_at')->ignore($this->id)
+                Rule::unique('menus')->whereNull('deleted_at')->ignore($this->id),
             ],
             'icon' => [
                 'required',
                 'string',
-                'max:255'
+                'max:255',
             ],
             'parent_id' => [
                 'nullable',
                 'integer',
-                'exists:menus,id'
+                'exists:menus,id',
             ],
             'order' => [
                 'required',
-                'integer'
+                'integer',
             ],
             'status' => [
                 'required',
                 'integer',
-                'in:1,2'
+                'in:1,2',
             ],
             'exclusive_noxus' => [
                 'required',
-                'boolean'
+                'boolean',
             ],
         ];
 
@@ -70,11 +63,6 @@ class StoreUpdateMenuRequest extends FormRequest
             'name.unique' => 'O campo nome já está em uso.',
             'name.min' => 'O nome deve ter pelo menos 3 caracteres.',
             'name.max' => 'O nome não pode ter mais de 255 caracteres.',
-            'key.required' => 'O campo chave é obrigatório.',
-            'key.prohibited' => 'A chave não pode ser alterada após a criação.',
-            'key.unique' => 'A chave já está em uso.',
-            'key.regex' => 'A chave deve conter apenas letras minúsculas, números e underline.',
-            'key.max' => 'A chave não pode ter mais de 255 caracteres.',
             'route.unique' => 'A rota já está em uso.',
             'route.max' => 'A rota não pode ter mais de 255 caracteres.',
             'icon.required' => 'O campo ícone é obrigatório.',
@@ -87,7 +75,7 @@ class StoreUpdateMenuRequest extends FormRequest
             'status.integer' => 'O campo status deve ser um número inteiro.',
             'status.in' => 'O campo status deve ser 1 ou 2.',
             'exclusive_noxus.required' => 'O campo exclusive_noxus é obrigatório.',
-            'exclusive_noxus.boolean' => 'O campo exclusive_noxus deve ser um valor booleano.'
+            'exclusive_noxus.boolean' => 'O campo exclusive_noxus deve ser um valor booleano.',
         ];
     }
 }

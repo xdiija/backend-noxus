@@ -11,6 +11,7 @@
         "laravel/framework": "^10.10",
         "laravel/sanctum": "^3.2",
         "laravel/tinker": "^2.8",
+        "league/flysystem-aws-s3-v3": "^3.0",
         "tymon/jwt-auth": "^2.1"
     },
     "require-dev": {
@@ -35,6 +36,11 @@
         }
     },
     "scripts": {
+        "test": "@php vendor/bin/phpunit",
+        "test:coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d pcov.enabled=1 vendor/bin/phpunit --coverage-html coverage/html --coverage-clover coverage/clover.xml --coverage-text --only-summary-for-coverage-text"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

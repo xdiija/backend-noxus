@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\User;
 
+use App\Models\Role;
+use App\Services\PermissionService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,39 +20,42 @@ class StoreUpdateUserRequestRequest extends FormRequest
             'name' => [
                 'required',
                 'min:3',
-                'max:255'
+                'max:255',
             ],
             'email' => [
                 'required',
                 'email',
                 'max:255',
-                Rule::unique('users')->ignore($this->id)
+                Rule::unique('users')->ignore($this->id),
             ],
             'password' => [
                 'required',
                 'min:6',
-                'max:100'
+                'max:100',
             ],
             'status' => [
                 'required',
                 'integer',
-                'in:1,2'
+                'in:1,2',
             ],
-            'roles' => [
+            'role' => [
                 'required',
-                'array'
-            ],
-            'roles.*' => [
                 'integer',
-                'exists:roles,id'
-            ]
+                'exists:roles,id',
+                // Noxus is the cross-tenant super-admin role (it bypasses
+                // CheckPermissions entirely); only Noxus users may grant it.
+                Rule::when(
+                    ! PermissionService::isNoxusUser(),
+                    [Rule::notIn([Role::NOXUS_ROLE])]
+                ),
+            ],
         ];
 
-        if($this->method() == 'PATCH' || $this->method() == 'PUT'){
+        if ($this->method() == 'PATCH' || $this->method() == 'PUT') {
             $rules['password'] = [
                 'nullable',
                 'min:6',
-                'max:100'
+                'max:100',
             ];
         }
 
@@ -59,8 +64,6 @@ class StoreUpdateUserRequestRequest extends FormRequest
 
     /**
      * Get custom messages for validator errors.
-     *
-     * @return array
      */
     public function messages(): array
     {
@@ -78,6 +81,10 @@ class StoreUpdateUserRequestRequest extends FormRequest
             'status.required' => 'O campo status é obrigatório.',
             'status.integer' => 'O campo status deve ser um número inteiro.',
             'status.in' => 'O campo status deve ser 1 ou 2.',
+            'role.required' => 'O campo perfil é obrigatório.',
+            'role.integer' => 'O campo perfil deve ser um número inteiro.',
+            'role.exists' => 'O perfil informado é inválido.',
+            'role.not_in' => 'O perfil informado é inválido.',
         ];
     }
 }
