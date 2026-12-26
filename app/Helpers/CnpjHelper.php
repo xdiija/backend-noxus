@@ -16,10 +16,10 @@ class CnpjHelper
         if (preg_match('/(\d)\1{13}/', $cnpj)) {
             return false;
         }
-        for ($t = 12; $t < 14; ++$t) {
+        for ($t = 12; $t < 14; $t++) {
             $d = 0;
             $w = $t - 7;
-            for ($c = 0; $c < $t; ++$c) {
+            for ($c = 0; $c < $t; $c++) {
                 $d += $cnpj[$c] * $w;
                 $w = ($w == 2) ? 9 : $w - 1;
             }
@@ -29,6 +29,7 @@ class CnpjHelper
                 return false;
             }
         }
+
         return true;
     }
 

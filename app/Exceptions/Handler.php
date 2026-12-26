@@ -4,7 +4,6 @@ namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Validation\ValidationException;
-use App\Exceptions\BusinessRuleException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -64,13 +63,13 @@ class Handler extends ExceptionHandler
         if ($exception instanceof ValidationException) {
             return response()->json([
                 'message' => 'Erro na validação dos dados.',
-                'errors' => $exception->errors()
+                'errors' => $exception->errors(),
             ], 422);
         }
 
         if ($exception instanceof BusinessRuleException) {
             return response()->json([
-                'message' => $exception->getMessage()
+                'message' => $exception->getMessage(),
             ], $exception->getStatusCode());
         }
 

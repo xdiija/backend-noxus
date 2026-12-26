@@ -98,6 +98,7 @@ class AdminDTOsTest extends TestCase
 
     /**
      * @template T of object
+     *
      * @param  class-string<T>  $class
      * @return T
      */

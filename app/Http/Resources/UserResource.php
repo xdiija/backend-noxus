@@ -29,7 +29,7 @@ class UserResource extends JsonResource
             ] : null,
             'last_login' => DateHelper::toBR($this->last_login),
             'updated_at' => DateHelper::toBR($this->updated_at),
-            'created_at' => DateHelper::toBR($this->created_at)
+            'created_at' => DateHelper::toBR($this->created_at),
         ];
     }
 }

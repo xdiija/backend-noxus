@@ -8,25 +8,32 @@ namespace App\Docs;
  *     tags={"Users"},
  *     summary="Get a paginated list of users with optional filters",
  *     description="Retrieve a list of users with pagination and filtering options. Only accessible to authorized userssss.",
+ *
  *     @OA\Parameter(
  *         name="per_page",
  *         in="query",
  *         description="Number of users per page (default: 10)",
  *         required=false,
+ *
  *         @OA\Schema(type="integer", example=10)
  *     ),
+ *
  *     @OA\Parameter(
  *         name="filter",
  *         in="query",
  *         description="Filter by user name",
  *         required=false,
+ *
  *         @OA\Schema(type="string", example="Djalma")
  *     ),
+ *
  *     @OA\Response(
  *         response=200,
  *         description="Success",
+ *
  *         @OA\JsonContent(
  *             type="object",
+ *
  *             @OA\Property(property="data", type="array", @OA\Items(
  *                 type="object",
  *                 @OA\Property(property="id", type="integer", example=1),
@@ -61,11 +68,14 @@ namespace App\Docs;
  *             )
  *         )
  *     ),
+ *
  *     @OA\Response(
  *         response=401,
  *         description="Unauthorized",
+ *
  *         @OA\JsonContent(
  *             type="object",
+ *
  *             @OA\Property(property="message", type="string", example="Unauthorized")
  *         )
  *     )

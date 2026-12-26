@@ -13,12 +13,12 @@ class PhoneHelper
     {
         $phone = self::sanitize($phone);
 
-        if (!in_array(strlen($phone), [10, 11])) {
+        if (! in_array(strlen($phone), [10, 11])) {
             return false;
         }
 
         $ddd = substr($phone, 0, 2);
-        if (!preg_match('/^[1-9][0-9]$/', $ddd)) {
+        if (! preg_match('/^[1-9][0-9]$/', $ddd)) {
             return false;
         }
 

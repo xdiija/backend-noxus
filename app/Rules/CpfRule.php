@@ -10,7 +10,7 @@ class CpfRule implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (!CpfHelper::isValid($value)) {
+        if (! CpfHelper::isValid($value)) {
             $fail("O campo $attribute é inválido.");
         }
     }

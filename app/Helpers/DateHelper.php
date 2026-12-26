@@ -11,9 +11,12 @@ class DateHelper
      */
     public static function toBR(?string $date, bool $includeTime = false): ?string
     {
-        if (!$date) return null;
-            
+        if (! $date) {
+            return null;
+        }
+
         $format = $includeTime ? 'd/m/Y H:i:s' : 'd/m/Y';
+
         return Carbon::parse($date)->format($format);
     }
 }

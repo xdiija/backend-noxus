@@ -1,78 +1,108 @@
 # Frontend Development Patterns (Vertical Slice)
 
 How a resource is built end-to-end in the Vue 3 + Quasar SPA (`frontend-noxus/`).
-This mirrors the backend slice — one API service, a list page, a form page,
-routes, and a menu entry per resource. The **Suppliers** slice
-(`suppliersService.js`, `SuppliersPage.vue`, `SuppliersForm.vue`) is the canonical
-reference; the **Module 1 lookup** slices (`animalSizes`, `animalStatuses`, `tags`)
-are the reference for *shelter* resources and their deviations (see
-[Shelter-module specifics](#shelter-module-specifics)).
+It mirrors the [backend slice](backend-vertical-slice.md): one API service, a
+list page, a form page, two routes, and a menu entry seeded by the backend.
+
+**Reference implementations** — copy these:
+
+| Slice | Use it for |
+|-------|-----------|
+| **Kennels** (`kennelsService.js`, `KennelsPage.vue`, `KennelsForm.vue`) | An org-scoped entity: server-side pagination, `form-options`, status chip, host-gated picker |
+| **Animals** (`animalsService.js`, `AnimalsPage.vue`, `AnimalsForm.vue`) | Extra filters on the list, dependent selects (species → breed), nested sections |
+| **Tags / AnimalSizes** (`TagsPage.vue`, `AnimalSizesPage.vue`…) | Noxus-managed global lookups: client-side pagination (see [Global lookups](#global-lookups-configurações)) |
 
 ## Layers & responsibilities
 
-Request flow: **Page/Form → Service → `useApi` → axios (`boot/axios`) → API**
+Request flow: **Page/Form → Service → `useApi` → `api` (`boot/axios`) → API**
 
 | Layer | Location | Responsibility |
 |-------|----------|----------------|
-| Service | `src/services/<resource>Service.js` | Thin wrapper: pick the verbs a resource supports off `useApi('<route>')` and re-export them. No logic. |
-| `useApi` | `src/composables/UseApi.js` | Generic axios verbs: `list`, `getByID`, `post`, `update`, `changeStatus`, `destroy` + query-string builder. Shared by every service. |
-| List page | `src/pages/<Resource>Page.vue` | `q-table` of rows, `ViewHeader` with the "add" button, row actions (edit/status/delete), `$q.dialog` confirms, `notifications`. |
-| Form page | `src/pages/<Resource>Form.vue` | `q-form` create **and** edit (edit mode = `route.params.id` present); loads via `getByID`, submits via `post`/`update`, maps a `makePayload()`. |
-| Router | `src/router/routes.js` | Two entries per resource: `<resource>` (list) and `<resource>-form/:id?` (form, `meta.resource`). Children of the authed `MainLayout` route. |
-| Menu | backend `menus` table → `MainLayout.vue` | Sidebar is **data-driven** from the per-role menu returned at login (`getMenus()`), rendered via `EssentialLink`. |
+| Service | `src/services/<resource>Service.js` | Thin wrapper: pick the verbs off `useApi('<route>')`, add named calls for extra endpoints (`getFormOptions`). No logic. |
+| `useApi` | `src/composables/UseApi.js` | Generic verbs: `list`, `getByID`, `post`, `update`, `changeStatus`, `destroy` + query-string builder. |
+| List page | `src/pages/<Resource>Page.vue` | `ViewHeader` + `q-table` (server-paginated), search, row actions, delete confirm. |
+| Form page | `src/pages/<Resource>Form.vue` | One `q-form` for create **and** edit; loads options and the record, submits `makePayload()`. |
+| Router | `src/router/routes.js` | Two child routes of `MainLayout`: list and `<route>-form/:id?` (`meta.resource`). |
+| Menu | backend `menus` table → `MainLayout.vue` | Sidebar is data-driven from `authService().getMenus()`. **Never hardcode it.** |
 
-Supporting pieces: `src/composables/usePermissions.js` (per-resource gating),
-`src/utils/notifications.js` (`notifySuccess`/`notifyError`),
-`src/utils/mask.js` (`cnpjMask`/`phoneMask`/`unMask`),
-`src/constants/statusOptions.js` (`STATUS`, `activeInactive`),
-`src/services/authService.js` (user/menus/permissions from `localStorage`).
+Supporting pieces:
+
+| Piece | Exposes |
+|-------|---------|
+| `src/composables/usePermissions.js` | `can`, `canView`, `canCreate`, `canUpdate` |
+| `src/utils/notifications.js` | `notifySuccess`, `notifyError` |
+| `src/utils/dateHelper.js` | `convertToDbFormat` (DD/MM/YYYY → YYYY-MM-DD), `convertToBrFormat` |
+| `src/utils/mask.js` | `cpfMask`, `cnpjMask`, `phoneMask`, `unMask` |
+| `src/utils/currency.js` | `formatBRL`, `maskCurrency`, `usdToCents`… |
+| `src/components/ViewHeader.vue` | Page title + optional action button (`btnTo` = route name) |
+| `src/services/authService.js` | user / menus / permissions cached in `localStorage` |
+
+## Component style
+
+All pages and new components use **`defineComponent` with `setup()`**, returning
+the bindings the template needs — not `<script setup>`. A few legacy files
+(`Login.vue`, `ViewHeader.vue`) use the Options API; keep their style when
+editing them. ESLint: standard + `vue3-essential`, **4-space indent**.
 
 ## Service conventions
 
-- One file per resource, named `<resource>Service.js`, default-exporting a
-  function that destructures the verbs it needs off `useApi('<api-route>')`:
-  ```js
-  import useApi from 'src/composables/UseApi'
-  export default function tagsService() {
-      const { list, getByID, post, update, destroy } = useApi('tags')
-      return { list, getByID, post, update, destroy }
-  }
-  ```
-- The argument to `useApi` is the **API route segment** (e.g. `'suppliers'`,
-  `'animal-sizes'`); axios prepends the base URL (`process.env.API_URL`,
-  default `http://localhost:8989/api/`).
-- Only re-export the verbs the resource actually supports — e.g. lookups omit
-  `changeStatus` (they have no active/inactive toggle); read-only reference
-  resources export just `list`.
-- `list(endPoint, queryParams)` turns a params object into a query string;
-  arrays become `key[]=a&key[]=b`, and empty/null values are dropped.
+```js
+import useApi from 'src/composables/UseApi'
+
+export default function kennelsService() {
+    const { list, getByID, post, update, destroy } = useApi('kennels')
+
+    // Extra endpoints get a named function.
+    const getFormOptions = () => list('/form-options')
+    const listAnimalOptions = (filter = '') => list('/animal-options', { filter })
+
+    return { list, getByID, post, update, destroy, getFormOptions, listAnimalOptions }
+}
+```
+
+- The argument to `useApi` is the **API route segment** (`'kennels'`,
+  `'animal-sizes'`). The base URL comes from `boot/axios` (`/api/` proxied in dev).
+- Export only the verbs the backend supports.
+- `list(endPoint, params)` builds the query string; empty/null values are
+  dropped and arrays become `key[]=a&key[]=b`.
 
 ## List-page conventions
 
-- `ViewHeader` renders the title + the "Adicionar" button (`btnTo` = the form
-  route name). Gate the button with `canCreate('<resource>')`.
-- `q-table` with a `columns` array. A column with `name: 'actions'` +
-  `align: 'right'` hosts the row buttons via a `body-cell-actions` slot.
-- Row actions gate on `canUpdate('<resource>')`; use `$q.dialog({...})
-  .onOk(async () => { ... })` (persistent, PT-BR labels) to confirm
-  status-change and delete, then re-fetch.
-- Surface outcomes with `notifySuccess` / `notifyError`.
-- **Server-side pagination** (the default for entity resources): bind
-  `v-model:pagination`, handle `@request`, send `{ page, per_page, filter }`,
-  and read `data.data` + `data.meta.total` from the paginated response.
+- `ViewHeader` with `title`, `btnTo` (the form route name) and
+  `:btnName="canCreate('<route>') ? 'Adicionar' : ''"`.
+- `q-table` with a `columns` array (PT-BR labels); lookup columns read the
+  nested object (`field: row => row.size?.name || '—'`); status renders as a
+  `q-chip` with `row.status?.color`.
+- **Server-side pagination**: `v-model:pagination` (`{ page, rowsPerPage, rowsNumber }`),
+  `@request="onRequest"`, `:loading`, a debounced search bound to `:filter`;
+  send `{ page, per_page, filter }` and read `data.data` + `data.meta.total`.
+- Row actions in a `body-cell-actions` slot, shown with
+  `v-if="canUpdate('<route>')"`; edit → `router.push({ name: '<route>Form', params: { id } })`.
+- Delete: `$q.dialog({ title: 'Confirmação', …, persistent: true }).onOk(...)`,
+  then `notifySuccess` and reload. Failures → `notifyError` (422 `errors` one by one).
+- A failed load must notify the user (`notifyError`), not only `console.error`.
 
 ## Form-page conventions
 
-- A single form handles create and edit. `isEditMode = computed(() =>
-  !!route.params.id)`; set the header title from it.
-- `onMounted`: if `route.params.id`, call `getByID(id)` and hydrate `form.value`
-  (unwrap `data.data`; map nested lookup objects back to their id, e.g.
-  `status: data.status?.id`).
-- `onSubmit` branches on `form.value.id` → `update(makePayload(), id)` vs
-  `post(makePayload())`, then `notifySuccess` and `router.push` back to the list.
+- `isEditMode = computed(() => !!route.params.id)`; the header title and the
+  back button (`btnTo: '<route>'`) come from it.
+- `onMounted`: load the options first (`getFormOptions()` → `data.data.<lookup>`),
+  then, in edit mode, `getByID(id)` and hydrate `form.value` field by field —
+  nested lookups back to ids (`status_id: data.status?.id ?? null`), nullables
+  to `null`/`''`. On create, preselect the default status (`is_default`).
+- Selects: `q-select` with `option-value="id"`, `option-label="name"`,
+  `emit-value`, `map-options`; optional ones `clearable`. Selects listing
+  another resource use the backend's host-gated route (`listAnimalOptions`),
+  with `use-input` + `@filter` for search.
+- **Dates**: the API returns `DD/MM/YYYY` (`DateHelper::toBR`); bind
+  `q-date mask="DD/MM/YYYY"` and send `convertToDbFormat(...)` in the payload.
 - `makePayload()` returns exactly the fields the API expects (strip masks with
-  `unMask`, coerce numbers). Keep it separate from the reactive `form`.
-- **Surface backend validation errors** field-by-field:
+  `unMask`, numbers via `v-model.number`, empty optionals → `null`). Keep it
+  separate from the reactive `form`.
+- `onSubmit` → `update(makePayload(), form.value.id)` or `post(makePayload())`,
+  then `notifySuccess` and `router.push({ name: '<route>' })`. Bind
+  `:loading="saving"` on the submit button to block double submits.
+- **Validation errors** (current UI pattern — one notification per field):
   ```js
   const errors = error.response?.data?.errors
   if (errors) Object.keys(errors).forEach(k => notifyError(errors[k]))
@@ -81,91 +111,60 @@ Supporting pieces: `src/composables/usePermissions.js` (per-resource gating),
 
 ## Router conventions
 
-- Add both routes as children of the `MainLayout` (`requiresAuth`) route:
-  ```js
-  { path: 'tags', name: 'tags', component: () => import('src/pages/TagsPage.vue') },
-  { path: 'tags-form/:id?', name: 'tagsForm', meta: { resource: 'tags' },
-    component: () => import('src/pages/TagsForm.vue') },
-  ```
-- The list route `name` is what the form's "Listar"/back button targets; the
-  form route `name` is the list page's "Adicionar" `btnTo`.
+```js
+{ path: 'kennels', name: 'kennels', component: () => import('src/pages/KennelsPage.vue') },
+{
+    path: 'kennels-form/:id?',
+    name: 'kennelsForm',
+    meta: { resource: 'kennels' },
+    component: () => import('src/pages/KennelsForm.vue')
+},
+```
+
+- Children of the `MainLayout` route (`requiresAuth`).
+- `meta.resource` = the permission name. The guard in `src/router/index.js`
+  requires `canUpdate` to open the form with an id and `canCreate` without one.
 
 ## Permissions & menu
 
-- `usePermissions()` exposes `can`, `canView`, `canCreate`, `canUpdate`. The
-  `resource` key is the **menu route without its leading slash** (e.g.
-  `'suppliers'`), and it reads the permissions map cached from `login`/`auth/me`.
-- The sidebar is **not** hard-coded: `MainLayout.prepareMenus()` builds it from
-  `authService().getMenus()` (per-role menu tree from the backend) and renders it
-  with `EssentialLink` (nested menus become `q-expansion-item`).
-- The axios boot installs a **403 interceptor**: authenticated-but-forbidden
-  requests keep the session, warn in yellow, and redirect to `home` (they do
-  **not** log the user out).
+- `usePermissions()` keys are the **menu route without the leading slash**
+  (`/kennels` → `'kennels'`), read from the permissions map cached at
+  login / `auth/me`.
+- Gate "Adicionar" with `canCreate`, edit/delete with `canUpdate`. The backend's
+  `check.permissions` is the real guard.
+- The menu entry is **seeded by the backend** (see the backend slice's *Menu
+  seeder*): **Abrigo** for the animal lifecycle, **Financeiro** for
+  donations/donors/expenses, **Configurações** only for Noxus-managed global
+  lookups. Menus are cached at login, so **re-login** to see a new one.
+- The axios interceptor handles **403** globally (warns and redirects to
+  `home`, keeping the session). Don't notify 403 again in the page; this is
+  also why selects must use host-gated options routes.
 
-### Menu conventions (apply to every new navigable resource)
+## Global lookups (Configurações)
 
-1. **Menus live in the database, not the frontend.** A new navigable resource
-   gets a `menus` row (seed it, e.g. in `ShelterMenusSeeder` or a resource
-   seeder) plus `role_menu` grants, so it flows through `getMenus()` and is
-   manageable in `MenusPage`. **Never hardcode nav in `MainLayout`.**
-2. **Authorize every route with `check.permissions:<route>,<action>`** (`view`
-   on reads, `create`/`update` on writes), and seed the matching `role_menu`
-   grants per role. Noxus bypasses the check.
-3. **Global "settings-like" resources go under "Configurações".** Any menu that
-   is a system setting — **especially global reference data that is not scoped
-   per organization** (the lookups, and future ones like it) — is seeded as a
-   **child of the "Configurações" menu**, granted `can_view` to all roles and
-   write grants to none (Noxus-managed). Org-scoped resources (suppliers,
-   customers, animals, …) belong under their own domain menus, not here.
+`breeds`, `animal_sizes`, `animal_statuses`, `tags` are Noxus-managed global
+data (ADR-0008) and deviate from the entity pattern:
 
-## Shelter-module specifics
-
-Shelter resources deviate from the base pattern because **roles/permissions and
-the backend menu are deferred** for them (see `roadmap.md` conventions). The
-Module 1 lookup slices establish these rules — follow them for Module 2+ UI:
-
-1. **Gate writes on `canCreate`/`canUpdate`, like every other resource.** The
-   reference lookups (`breeds`, `animal_sizes`, `animal_statuses`, `tags`) are
-   **Noxus-managed global data** (ADR-0008): they're real menu rows
-   (`ShelterMenusSeeder`) granted `can_view` for all roles and write grants for
-   none, so `canCreate('breeds')` / `canUpdate('breeds')` are `true` only for
-   Noxus (who gets all-true) by default. Gate the "Adicionar" button on
-   `canCreate('<route>')` and edit/delete on `canUpdate('<route>')`. The backend
-   `check.permissions:<route>,create|update` middleware is the real guard.
-2. **Nav is DB-driven.** The "Configurações" group and its children live in the
-   `menus` table (`ShelterMenusSeeder`) with `role_menu` `can_view=1` for every
-   role (write grants `0` → Noxus-only edits), so they show read-only in every
-   sidebar and flow through `getMenus()` like every other menu — manageable via
-   `MenusPage`. Add a new such page by seeding a child menu there (+ its
-   `can_view` grants), not by hardcoding it in `MainLayout`. Because menus are
-   cached from the login payload, a user must re-login to see a newly seeded menu.
-3. **Configurable-lookup lists are non-paginated.** Their API returns a bare
-   `{ data: [...] }` (a resource *collection*, no `meta`). Use **client-side**
-   `q-table` pagination — load all rows once into `rows.value = data.data`, and
-   do **not** wire `@request`/`v-model:pagination`/`data.meta.total`.
-4. **One shared list; Noxus edits, others view.** All rows are global
-   (`organization_id = NULL`), so `is_custom` is always `false` and is **not**
-   used for gating. Show edit/delete + the "Adicionar" button via
-   `canUpdate`/`canCreate('<route>')`; roles without the grant see a plain
-   read-only table (no "Tipo"/`is_custom` column, no per-row lock).
-5. **No status toggle.** Lookups have no active/inactive `changeStatus`; row
-   actions are edit + delete only.
-6. **`species`** is global read-only with **no management page** — a service
-   exporting only `list`, consumed by forms (the Animal form's species→breed
-   cascade; `breeds` takes `list('', { species_id })` to narrow by species).
-   `breeds` itself *does* have a management page (Noxus-managed, per above).
+- The list API returns a bare `{ data: [...] }` (no `meta`): use **client-side**
+  `q-table` pagination — load once into `rows.value = data.data`, no
+  `@request` / `rowsNumber`.
+- Everyone views; only Noxus has write grants, so the same
+  `canCreate`/`canUpdate` gating hides the buttons for other roles.
+- No status toggle: row actions are edit + delete.
+- `species` has no page — a service exporting only `list`, consumed by forms.
 
 ## Checklist — adding a new shelter resource (frontend)
 
-1. `src/services/<resource>Service.js` — `useApi('<api-route>')`, export the
-   supported verbs.
-2. `src/pages/<Resource>Page.vue` — `q-table` list (client-side pagination for
-   lookups), `ViewHeader`, create/edit/delete gated on
-   `canCreate`/`canUpdate('<route>')`, delete confirm.
-3. `src/pages/<Resource>Form.vue` — create/edit `q-form`, `getByID` hydrate,
-   `makePayload`, field-by-field error surfacing.
-4. Two routes in `src/router/routes.js` (list + `-form/:id?`).
-5. A child menu row under "Configurações" in `ShelterMenusSeeder` (+ `role_menu`
-   `can_view` grants for every role), then re-seed. The sidebar renders it via
-   `getMenus()`.
-6. Verify: `npm run lint` on the new files, `npm run build` green.
+1. Confirm the backend contract (routes, request fields, response shape) — it
+   must exist in `backend-noxus` first.
+2. `src/services/<resource>Service.js` — `useApi('<route>')`, supported verbs,
+   named calls for options endpoints.
+3. `src/pages/<Resource>Page.vue` — `ViewHeader`, server-paginated `q-table`,
+   search, gated edit/delete, delete confirm.
+4. `src/pages/<Resource>Form.vue` — options + record loading, `makePayload`,
+   date conversion, `:loading` submit, error notifications.
+5. Two routes in `src/router/routes.js` (list + `<route>-form/:id?` with
+   `meta.resource`).
+6. Menu: seeded in the backend; re-login to see it.
+7. `npm run lint` and `npm run build` green; flow exercised in the browser
+   (create, edit, delete, validation error, user without permission).

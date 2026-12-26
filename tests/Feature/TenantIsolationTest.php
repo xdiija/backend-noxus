@@ -102,7 +102,7 @@ class TenantIsolationTest extends TestCase
             'tax_id' => (string) Str::uuid(),
         ]);
 
-        $admin = $this->makeUser($org, Role::ADMIN_ROLE, Str::random(8) . '@example.com');
+        $admin = $this->makeUser($org, Role::ADMIN_ROLE, Str::random(8).'@example.com');
 
         return [$org, $admin];
     }
@@ -111,7 +111,7 @@ class TenantIsolationTest extends TestCase
     {
         return User::create([
             'organization_id' => $org->id,
-            'name' => 'User ' . $email,
+            'name' => 'User '.$email,
             'email' => $email,
             'password' => bcrypt('secret123'),
             'status' => 1,

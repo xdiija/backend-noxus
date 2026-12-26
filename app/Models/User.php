@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 use Laravel\Sanctum\HasApiTokens;
 use Tymon\JWTAuth\Contracts\JWTSubject;
@@ -26,7 +26,7 @@ class User extends Authenticatable implements JWTSubject
         'email',
         'password',
         'status',
-        'role_id'
+        'role_id',
     ];
 
     /**
@@ -77,15 +77,16 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->belongsTo(Organization::class);
     }
+
     /**
      * Summary of hasPermission
-     * @param mixed $menuKey menu route without the leading slash (e.g. users, roles, menus)
-     * @param mixed $permission view - create - update
-     * @return bool
+     *
+     * @param  mixed  $menuKey  menu route without the leading slash (e.g. users, roles, menus)
+     * @param  mixed  $permission  view - create - update
      */
     public function hasPermission($menuKey, $permission): bool
     {
-        $method = "User:hasPermission";
+        $method = 'User:hasPermission';
         $hashedSufix = md5("{$this->id}{$menuKey}{$permission}");
         $cacheKey = "{$method}:{$hashedSufix}";
         $hasPermission = Cache::get($cacheKey);
@@ -95,7 +96,7 @@ class User extends Authenticatable implements JWTSubject
                 ->where('roles.status', 1)
                 ->join('role_menu', 'roles.id', '=', 'role_menu.role_id')
                 ->join('menus', 'menus.id', '=', 'role_menu.menu_id')
-                ->where('menus.route', '/' . $menuKey)
+                ->where('menus.route', '/'.$menuKey)
                 // Noxus-exclusive menus are never granted to non-noxus users, even
                 // if role_menu says otherwise. Noxus bypasses CheckPermissions.
                 ->where('menus.exclusive_noxus', false)
@@ -105,6 +106,7 @@ class User extends Authenticatable implements JWTSubject
             Cache::put($cacheKey, $hasPermission, now()->addHour());
         }
         Redis::sadd('user_permissions_keys', $cacheKey);
+
         return $hasPermission;
     }
 
