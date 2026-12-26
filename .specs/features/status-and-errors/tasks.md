@@ -21,5 +21,5 @@
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier at 012625c3a4caec4b063b5ba723d096dae5cd0053 (2026-12-26)
 **Walked:** none
