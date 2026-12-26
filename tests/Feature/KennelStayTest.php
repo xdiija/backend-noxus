@@ -20,6 +20,7 @@ use Database\Seeders\SpeciesTableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Concerns\RecordsRowLocks;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
  */
 class KennelStayTest extends TestCase
 {
+    use RecordsRowLocks;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -109,6 +111,41 @@ class KennelStayTest extends TestCase
             ])
             ->assertStatus(422)
             ->assertJsonPath('errors.kennel_id.0', 'Este canil já atingiu sua capacidade máxima.');
+    }
+
+    public function test_store_locks_the_kennel_and_the_animal_before_checking(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $kennel = $this->makeKennel($org, 'A1');
+        $animal = $this->makeAnimal($org, 'Rex');
+
+        $locks = $this->rowLocksDuring(fn () => $this->actingAs($admin, 'api')
+            ->postJson("/api/kennels/{$kennel->id}/stays", [
+                'animal_id' => $animal->id,
+                'entry_date' => '2026-06-01',
+            ])
+            ->assertCreated());
+
+        // Kennel first, then animal: a concurrent request for the same kennel
+        // (capacity) or the same animal (one open stay) waits for this one.
+        $this->assertSame(["kennels#{$kennel->id}", "animals#{$animal->id}"], $locks);
+    }
+
+    public function test_transfer_locks_the_stay_and_the_target_kennel(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $kennelA = $this->makeKennel($org, 'A1');
+        $kennelB = $this->makeKennel($org, 'B1');
+        $stay = $this->openStay($kennelA, $this->makeAnimal($org, 'Rex'));
+
+        $locks = $this->rowLocksDuring(fn () => $this->actingAs($admin, 'api')
+            ->putJson("/api/kennels/{$kennelA->id}/stays/{$stay->id}/transfer", [
+                'kennel_id' => $kennelB->id,
+                'date' => '2026-06-10',
+            ])
+            ->assertCreated());
+
+        $this->assertSame(["animal_kennel_stays#{$stay->id}", "kennels#{$kennelB->id}"], $locks);
     }
 
     public function test_kennel_under_maintenance_rejects_new_stay(): void

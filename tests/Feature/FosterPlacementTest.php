@@ -16,6 +16,7 @@ use Database\Seeders\SpeciesTableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Concerns\RecordsRowLocks;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
  */
 class FosterPlacementTest extends TestCase
 {
+    use RecordsRowLocks;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -111,6 +113,24 @@ class FosterPlacementTest extends TestCase
             ])
             ->assertStatus(422)
             ->assertJsonPath('errors.foster_home_id.0', 'Este lar temporário já atingiu sua capacidade máxima.');
+    }
+
+    public function test_store_locks_the_foster_home_and_the_animal_before_checking(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $home = $this->makeFosterHome($org, capacity: 1);
+        $animal = $this->makeAnimal($org, 'Rex');
+
+        $locks = $this->rowLocksDuring(fn () => $this->actingAs($admin, 'api')
+            ->postJson("/api/foster-homes/{$home->id}/placements", [
+                'animal_id' => $animal->id,
+                'entry_date' => '2026-06-01',
+            ])
+            ->assertCreated());
+
+        // Foster home first, then animal: a concurrent request for the same
+        // home (capacity) or the same animal (one open stay) waits for this one.
+        $this->assertSame(["foster_homes#{$home->id}", "animals#{$animal->id}"], $locks);
     }
 
     public function test_closed_stays_free_up_capacity(): void
