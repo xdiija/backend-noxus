@@ -1,17 +1,18 @@
 # Backend Development Patterns (Vertical Slice)
 
-How a resource is built end-to-end in this codebase. New shelter resources
-**must** follow this layering — it mirrors the existing `users`, `suppliers`,
-and `roles` flows. The **Supplier** slice is the canonical reference
-implementation: it is the one flow that is already **organization-scoped**, so
-copy it (not User/Role) when building a shelter resource.
+How a resource is built end-to-end in this codebase. Every shelter resource
+follows this layering.
 
-> ⚠️ **Multi-tenancy addendum:** the `users` and `roles` slices predate the
-> shelter module and are **not** organization-scoped — don't copy them for
-> tenant data. `suppliers` shows the scoping done right: reads filtered by org
-> in the Service, `organization_id` set from the authenticated user on create,
-> and uniqueness composed with `organization_id`. See
-> [Organization scoping](#organization-scoping) below and
+**Reference implementations** — copy these, not older slices:
+
+| Slice | Use it for |
+|-------|-----------|
+| **Animal** (`AnimalController`, `AnimalService`, `AnimalTest`…) | The full shape: filters, eager loading, `form-options`, `options()`, transactions, status history |
+| **Kennel** (`KennelController`, `KennelService`, `KennelTest`…) | A small org-scoped CRUD with a per-org **status lookup** (`kennel_statuses`) |
+
+> ⚠️ `users` and `roles` predate the shelter module and are **not**
+> organization-scoped — don't copy them for tenant data. See
+> [Organization scoping](#organization-scoping) and
 > [ADR-0001](../decisions/0001-multi-tenancy-org-scoping.md).
 
 ## Layers & responsibilities
@@ -20,50 +21,60 @@ Request flow: **Route → Controller → FormRequest → DTO → Service → Mod
 
 | Layer | Location | Responsibility | Must NOT |
 |-------|----------|----------------|----------|
-| Route | `routes/api.php` | Map URL → controller action; attach `auth` + `check.permissions` middleware. | Contain logic. |
-| Controller | `app/Http/Controllers/<Resource>Controller.php` | Orchestrate only: receive validated request, build DTO, call Service, wrap result in a Resource. Constructor-inject the Service. | Query models, contain business rules, or validate. |
+| Migration | `database/migrations/` | Table, FKs, indexes, `softDeletes()`. | Hold data fixes (no production data yet). |
+| Model | `app/Models/<Model>.php` | Eloquent mapping, relationships, casts, `SoftDeletes`, `Auditable`, accessors. | Contain cross-entity workflow logic. |
 | FormRequest | `app/Http/Requests/<Resource>/` | Validation + input sanitization + PT-BR messages. | Persist or transform for storage. |
-| DTO | `app/DTOs/<Resource>/<Resource>DTO.php` | Typed, immutable carrier from request → service. | Contain business logic or touch the DB. |
-| Service | `app/Services/<Resource>Service.php` | All business logic + Eloquent access; returns models/paginators. | Know about HTTP (requests/responses). |
-| Model | `app/Models/<Model>.php` | Eloquent mapping, relationships, casts, `SoftDeletes`, accessors. | Contain cross-entity workflow logic. |
-| Resource | `app/Http/Resources/<Resource>Resource.php` | Shape the JSON response (formatting, enums, dates). | Contain business logic or DB queries. |
+| DTO | `app/DTOs/<Resource>/<Resource>DTO.php` | Typed, immutable carrier from request → service. | Contain business logic, touch the DB, or carry `organization_id`. |
+| Service | `app/Services/<Resource>Service.php` | All business logic, Eloquent access and **org scoping**; returns models/paginators. | Know about HTTP (requests/responses). |
+| Resource | `app/Http/Resources/<Resource>Resource.php` | Shape the JSON response (dates, nested lookups). | Contain business logic or DB queries. |
+| Controller | `app/Http/Controllers/<Resource>Controller.php` | Orchestrate: build DTO, call Service, wrap result in a Resource. | Query models, contain business rules, or validate. |
+| Route | `routes/api.php` | Map URL → action with `auth` + `check.permissions`. | Contain logic. |
+| Menu seeder | `database/seeders/<Domain>MenusSeeder.php` | Sidebar entry + `role_menu` grants. | Be skipped — the frontend never hardcodes menus. |
 
 Supporting pieces: `app/Enums/` (e.g. `Status` with `label()`), `app/Helpers/`
-(`DateHelper::toBR`, `CpfHelper`, `CnpjHelper`, `PhoneHelper`, `MoneyHelper`),
-`app/Rules/` (`CpfRule`, `PhoneRule`).
+(`DateHelper::toBR`, `CpfHelper`, `CnpjHelper`, `PhoneHelper`),
+`app/Rules/` (`CpfRule`, `CnpjRule`, `PhoneRule`), `app/Models/Concerns/Auditable`.
 
-## Controller conventions
+## Migration conventions
 
-- Thin. One method per action: `index`, `store`, `show`, `update`, `destroy`,
-  plus resource-specific actions (e.g. `changeStatus`).
-- Constructor property promotion to inject the Service:
-  `public function __construct(protected AnimalService $animalService) {}`
-- `store`/`update` build the DTO from the request and hand it to the service:
-  `$this->animalService->create(AnimalDTO::fromRequest($request))`, then return a
-  Resource.
-- `index` returns a Resource collection with **ETag / 304** support:
-  ```php
-  $response = AnimalResource::collection(
-      $this->animalService->list($request->input('per_page'), $request->input('filter'))
-  )->response();
-  $response->setEtag(md5($response->getContent()));
-  $response->isNotModified($request);
-  return $response;
-  ```
-- `destroy` → `response()->noContent()`. Status toggles → a JSON message.
+- Tenant-owned tables: `$table->foreignId('organization_id')->constrained()->cascadeOnDelete();`
+- Lookup FKs: `foreignId('status_id')->constrained('<resource>_statuses')`;
+  optional relations `->nullable()->constrained()->nullOnDelete()`.
+- `timestamps()` + `softDeletes()`.
+- Uniqueness that is per organization goes in a composite index
+  (`unique(['organization_id', 'cpf'])`), never a global one.
+- Not in production yet: edit the original migration instead of adding
+  "alter" migrations, unless the user says otherwise.
+
+## Model conventions
+
+- `use Auditable, SoftDeletes;` — `Auditable` writes `audit_logs` on
+  create/update/delete (Module 7).
+- `$fillable` includes `organization_id` (the Service sets it).
+- `$casts` for dates and booleans.
+- Typed relationships (`BelongsTo`, `HasMany`…); lookup FKs named explicitly
+  (`belongsTo(AnimalStatus::class, 'status_id')`).
+- Derived values are accessors, never stored (e.g. `age` from
+  `estimated_birth_date`, ADR-0006).
 
 ## FormRequest conventions
 
 - One folder per resource: `app/Http/Requests/<Resource>/`.
-- **Two request classes** (matching the existing split):
-  - `StoreUpdate<Resource>Request` — shared by store **and** update. For unique
-    rules use `Rule::unique('table')->ignore($this->id)` so updates don't
-    collide with themselves. **Add `organization_id` to unique scopes** for
-    shelter tables (e.g. `Rule::unique('adopters')->where('organization_id', $orgId)->ignore($this->id)`).
-  - `Index<Resources>Request` — filter/pagination validation
-    (`per_page`, `filter`), with defaults applied in `passedValidation()`.
+- **Two request classes**:
+  - `StoreUpdate<Resource>Request` — shared by store **and** update.
+  - `Index<Resources>Request` — `per_page` (`integer|min:1|max:100`),
+    `filter`, and resource filters; defaults (`per_page` 10, `filter` '')
+    applied in `passedValidation()`.
 - `authorize(): bool` returns `true` (authorization lives in
   `check.permissions` middleware).
+- **Related IDs are validated against the organization** (see
+  [Organization scoping](#organization-scoping)):
+  - org-owned table: `Rule::exists('donors', 'id')->where('organization_id', $orgId)->whereNull('deleted_at')`
+  - per-org lookup: `Rule::exists('kennel_statuses', 'id')->where(fn ($q) => $q->whereNull('organization_id')->orWhere('organization_id', $orgId))`
+  - Noxus-managed global lookups (`species`, `breeds`, `animal_sizes`,
+    `animal_statuses`, `tags` — ADR-0008) have no org rows, so
+    `exists:table,id` is fine for them.
+- Unique rules: `Rule::unique('table')->where('organization_id', $orgId)->ignore($this->id)`.
 - Sanitize input in `prepareForValidation()` (e.g. strip CPF/phone masks via
   Helpers) before rules run.
 - `messages()` returns **Portuguese** validation messages.
@@ -73,87 +84,154 @@ Supporting pieces: `app/Enums/` (e.g. `Status` with `label()`), `app/Helpers/`
 - `app/DTOs/<Resource>/<Resource>DTO.php`, one per resource.
 - Immutable: `public readonly` promoted constructor properties, typed.
 - `public static function fromRequest(StoreUpdate<Resource>Request $request): self`
-  builds from `$request->validated()` (cast types here, e.g. `(int)`).
-- `public function toArray(): array` produces the model-ready payload the Service
-  passes to `Model::create()` / `->update()`.
-- The DTO carries **request data only**. `organization_id` is *not* in the DTO —
-  it's added by the Service on create, from the authenticated user (see the
-  Supplier slice). This keeps the DTO free of `auth()` and impossible to spoof
-  from the request body.
+  builds from `$request->validated()` with named arguments, casting types
+  (`(int)`, `(bool)`, `?? null` for optional fields).
+- `public function toArray(): array` produces the model-ready payload.
+- **No `organization_id`** — the Service adds it on create from the
+  authenticated user, so it can't be spoofed from the request body.
 
 ## Service conventions
 
 - `app/Services/<Resource>Service.php`, constructor-injectable, no HTTP types.
-- Standard methods: `list(int $perPage, string $filter): LengthAwarePaginator`,
-  `find(string $id): Model`, `create(<Resource>DTO $dto): Model`,
-  `update(string $id, <Resource>DTO $dto): Model`, `delete(string $id): void`,
-  plus domain actions (`changeStatus`, and shelter workflows like
-  `return`/`adopt`).
-- Use `findOrFail` for single lookups.
-- **This is where shelter business rules live** — e.g. the "one active adoption
-  per animal" check (ADR-0002), writing an `animal_status_history` row on status
-  change, keeping `animals.neutered` in sync with a castration surgery.
-- Cross-entity workflows that touch multiple tables belong here and should run
-  in a DB transaction.
+- Standard methods: `list(int $perPage, string $filter, …filters): LengthAwarePaginator`,
+  `find(string $id)`, `create(<Resource>DTO $dto)`, `update(string $id, <Resource>DTO $dto)`,
+  `delete(string $id): void`, plus `options()` and domain actions
+  (`changeStatus`, `adopt`/`return`…).
+- Every query starts from `scoped()` (see below) and uses `findOrFail`.
+- `private const WITH = [...]` lists the relationships eager-loaded for every
+  read, so the Resource can nest lookups without N+1 queries.
+- Filters: `->when($statusId, fn ($q) => $q->where('status_id', $statusId))`;
+  a text filter with `orWhere` **must be grouped** in a nested `where(fn ...)`
+  so it can't escape the organization scope. Order with `latest('id')`.
+- `options(string $filter = '', int $limit = 20)` returns slim
+  `['id' => …, 'name' => …]` rows for host-gated selects.
+- Writes that touch more than one row/table run in `DB::transaction`.
+- **This is where shelter business rules live** — e.g. "one active adoption
+  per animal" (ADR-0002), writing `animal_status_history` on a status change,
+  closing an open kennel stay when an animal leaves the shelter.
+- Soft deletes don't fire FK cascades: if children surface elsewhere,
+  soft-delete them explicitly in `delete()` (see `AnimalService::delete`).
 
 ## Resource conventions
 
 - `app/Http/Resources/<Resource>Resource.php`, `toArray(Request): array`.
-- Format dates with `DateHelper::toBR(...)`.
-- Expose status/enum fields as objects: `['id' => $this->status, 'name' => Status::tryFrom($this->status)?->label()]`.
-- For lookup FKs (status, size, type), return the nested lookup `{id, name, color?}`
-  rather than the raw id, using `whenLoaded()` relationships.
+- Dates with `DateHelper::toBR(...)`; include `created_at` / `updated_at`.
+- Lookup FKs return the nested lookup Resource (`{id, name, color?}`) via
+  `whenLoaded()`, never the raw id.
+- Never expose `organization_id` or internal fields the frontend doesn't use.
+
+## Controller conventions
+
+- Thin. Constructor property promotion to inject the Service:
+  `public function __construct(protected KennelService $kennelService) {}`
+- Actions: `index`, `store`, `show`, `update`, `destroy`, plus `formOptions`,
+  `<x>Options` and domain actions.
+- `store`/`update`: `new XResource($this->service->create(XDTO::fromRequest($request)))`.
+- `index` returns a Resource collection with **ETag / 304** support:
+  ```php
+  $response = KennelResource::collection(
+      $this->kennelService->list($request->input('per_page'), $request->input('filter'))
+  )->response();
+  $response->setEtag(md5($response->getContent()));
+  $response->isNotModified($request);
+  return $response;
+  ```
+- `formOptions` bundles the lookups the form needs in one payload:
+  `response()->json(['data' => ['statuses' => …, 'sizes' => …]])`.
+- `destroy` → `response()->noContent()`. Domain actions → a PT-BR JSON message.
 
 ## Route conventions
 
-- Group per resource with a prefix and shared middleware:
-  ```php
-  Route::prefix('animals')->middleware('auth')->controller(AnimalController::class)->group(function () {
-      Route::get('/', 'index')->middleware('check.permissions:animals,view');
-      Route::get('/{id}', 'show')->middleware('check.permissions:animals,view');
-      Route::post('/', 'store')->middleware('check.permissions:animals,create');
-      Route::put('/{id}', 'update')->middleware('check.permissions:animals,update');
-      Route::delete('/{id}', 'destroy')->middleware('check.permissions:animals,update');
-  });
-  ```
-- Note: permission middleware exists in the base project. The shelter module was
-  scoped to **ignore roles/permissions for now** — keep the `auth` middleware and
-  add `check.permissions` later if/when roles are wired in.
+```php
+Route::prefix('kennels')->middleware('auth')->controller(KennelController::class)->group(function () {
+    Route::get('/', 'index')->middleware('check.permissions:kennels,view');
+    // Options routes go ABOVE /{id}, gated by this resource's permission.
+    Route::get('/form-options', 'formOptions')->middleware('check.permissions:kennels,view');
+    Route::get('/{id}', 'show')->middleware('check.permissions:kennels,view');
+    Route::post('/', 'store')->middleware('check.permissions:kennels,create');
+    Route::put('/{id}', 'update')->middleware('check.permissions:kennels,update');
+    Route::delete('/{id}', 'destroy')->middleware('check.permissions:kennels,update');
+});
+```
+
+- Reads use `view`; create uses `create`; update **and delete** use `update`.
+- The permission name is the menu route without the leading slash
+  (`/kennels` → `kennels`).
+- **Host-gated options:** a select on resource A's form that lists resource B
+  gets a route under A gated by A's permission (e.g.
+  `GET /adoptions/animal-options` → `check.permissions:adoptions,view`), so a
+  user with only A's menu can still fill the form.
+
+## Menu seeder
+
+Each navigable resource is seeded, idempotently, in a `<Domain>MenusSeeder`
+registered in `DatabaseSeeder` (see `AnimalMenusSeeder`, `KennelsMenusSeeder`):
+
+1. `updateOrInsert` the parent group (`route = null`): **Abrigo** for the
+   animal lifecycle, **Financeiro** for donations/donors/expenses,
+   **Configurações** only for Noxus-managed global lookups.
+2. `updateOrInsert` the child menu keyed by `route` (`/kennels`) with `name`
+   (PT-BR), `icon` (Material icon), `parent_id`, `order`, `status = 1`,
+   `exclusive_noxus = 0`.
+3. Grant `Role::ADMIN_ROLE` `can_view/can_create/can_update = 1` in
+   `role_menu`. Noxus (`role_id = 1`) bypasses checks and needs no grant.
+
+## Status fields
+
+Model workflow statuses as a lookup table, not a boolean/enum:
+`<resource>_statuses` with nullable `organization_id`, `name`, `color`,
+`sort_order`, `is_default`; PT-BR defaults in a `<Resource>StatusesTableSeeder`
+(see `KennelStatusesTableSeeder`) registered in `DefaultLookupsSeeder`. The Service resolves the default
+(`is_default`) when none is sent and reads statuses with
+`whereNull('organization_id')->orWhere('organization_id', $orgId)`.
+Derived states (e.g. "occupied" from open stays vs capacity) are computed.
 
 ## Organization scoping
 
-Follow the **`suppliers`** slice — it implements all of this. For every shelter
-resource:
+For every shelter resource (ADR-0001):
 
-1. **Read:** every Service query filters by the current user's `organization_id`.
-   In `SupplierService` this is centralized in a `scoped()` helper
-   (`Supplier::query()->where('organization_id', $this->organizationId())`) that
-   `find`/`update`/`delete`/`changeStatus` all route through, so a tenant can
-   never reach another org's rows. A global Eloquent scope is an alternative.
-   **Watch OR-filters:** wrap them in a nested `where(fn ($q) => ...)` so an
-   `orWhere` can't escape the org scope.
-2. **Write:** the Service sets `organization_id` on create from
-   `auth()->user()->organization_id` (merged into the create payload); it is
-   never accepted from the request body, and `update` never changes it.
-3. **Uniqueness:** compose unique validation *and* the DB index with
-   `organization_id` (suppliers: `unique(organization_id, cnpj)` +
-   `Rule::unique('suppliers')->where('organization_id', $orgId)`). Same pattern
-   for adopter `cpf` (unique per org, not globally).
-4. **Lookups:** when listing a configurable lookup, include system defaults:
-   `where(fn ($q) => $q->whereNull('organization_id')->orWhere('organization_id', $orgId))`.
+1. **Read:** a private `scoped()` helper —
+   `Model::query()->where('organization_id', $this->organizationId())` — is
+   the start of every query (`list`, `find`, `update`, `delete`, `options`,
+   domain actions). A record from another org is therefore a **404**.
+2. **Write:** `create` merges `['organization_id' => $this->organizationId()]`
+   (from `auth()->user()->organization_id`) into the DTO payload; it is never
+   accepted from the request, and `update` never changes it.
+3. **Related IDs and uniqueness:** validated against the organization (see
+   FormRequest conventions) and composed with `organization_id` in DB indexes.
+4. **Noxus bypasses permissions, not tenancy:** services still scope by the
+   Noxus user's own organization.
+
+## Tests
+
+One feature test per resource: `tests/Feature/<Resource>Test.php` with
+`RefreshDatabase`. In `setUp()`, insert the Noxus/Admin roles, seed the menu
+seeder (so `check.permissions` passes for Admin) and the lookups the form needs
+(see `AnimalTest`, `KennelTest`). Required cases:
+
+- **store** creates the row with the authenticated user's `organization_id`
+  (and ignores an `organization_id` sent in the body).
+- **index** is scoped to the organization; filters work together (AND).
+- **another org's record** returns 404 on show/update/delete.
+- **validation** returns 422 for missing/invalid fields, including a related ID
+  from another organization.
+- **permissions**: a role without the grant gets 403; options routes return
+  200 with only the host permission.
+- **destroy** soft-deletes.
 
 ## Checklist — adding a new shelter resource
 
-1. Migration already exists (`database/migrations/2026_07_01_*`).
-2. Model in `app/Models/` — `$fillable`, `SoftDeletes`, relationships, casts,
-   accessors (e.g. `age` from `estimated_birth_date`, ADR-0006).
-3. `app/Http/Requests/<Resource>/StoreUpdate<Resource>Request.php` +
-   `Index<Resources>Request.php`.
-4. `app/DTOs/<Resource>/<Resource>DTO.php` (`fromRequest`, `toArray`; request
-   fields only — **no** `organization_id`).
-5. `app/Services/<Resource>Service.php` (CRUD + domain rules + **org scoping**;
-   sets `organization_id` on create from the authenticated user).
-6. `app/Http/Resources/<Resource>Resource.php`.
-7. `app/Http/Controllers/<Resource>Controller.php` (thin, injects Service).
-8. Routes in `routes/api.php` (prefixed group, `auth` middleware).
-9. Feature test under `tests/Feature/`.
+1. Spec: add/update the domain spec in `docs/data-model/entities/` (e.g. `kennels.md`) plus `schema.dbml` / `ERD.md`.
+2. Migration (+ `<resource>_statuses` table and seeder, registered in
+   `DefaultLookupsSeeder`, if it has a status).
+3. Model — `Auditable`, `SoftDeletes`, `$fillable`, `$casts`, relationships.
+4. `StoreUpdate<Resource>Request` + `Index<Resources>Request` (org-aware
+   `exists`/`unique`, PT-BR messages).
+5. `<Resource>DTO` (`fromRequest`, `toArray`; **no** `organization_id`).
+6. `<Resource>Service` (`scoped()`, `WITH`, CRUD, `options()`, transactions).
+7. `<Resource>Resource` (nested lookups via `whenLoaded`, `DateHelper::toBR`).
+8. `<Resource>Controller` (thin, ETag on `index`, `formOptions` if needed).
+9. Routes in `routes/api.php` (`auth` + `check.permissions`, options above `/{id}`).
+10. Menu seeder + registration in `DatabaseSeeder`.
+11. `tests/Feature/<Resource>Test.php` with the required cases above.
+12. Full suite green and `./vendor/bin/pint` clean.
