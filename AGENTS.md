@@ -127,10 +127,10 @@ Every query in the Service starts from `scoped()`.
   (as in `AdoptionService`, `KennelStayService`, `FosterPlacementService`).
 - Guard the real concurrency cases: kennel capacity, and at most one open
   stay / foster placement per animal. Check them inside the transaction,
-  using `lockForUpdate()` on the rows that decide availability.
-  **Known gap:** the existing services (`KennelStayService::assertCapacity`,
-  `FosterPlacementService`) check inside a transaction but don't lock yet.
-  New code must lock; fixing the existing checks is a separate task.
+  using `lockForUpdate()` on the rows that decide availability — lock the
+  parent first (kennel / foster home), then the animal, before any check
+  (see `KennelStayService::create`). Tests prove the lock with
+  `Tests\Concerns\RecordsRowLocks`.
 - Use foreign keys and DB constraints in migrations where they express an
   invariant.
 
