@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\DTOs\FosterPlacement\FosterPlacementDTO;
+use App\Models\Animal;
 use App\Models\AnimalFosterHome;
 use App\Models\AnimalStatus;
 use App\Models\FosterHome;
@@ -40,11 +41,17 @@ class FosterPlacementService
      * "Em Lar Temporário". Enforces the fostering invariants (fostering.md):
      * at most one open stay per animal, and the home's `capacity` blocks
      * over-capacity placements.
+     *
+     * The foster home row and the animal row are locked before the checks,
+     * so a concurrent request for the same home or the same animal waits for
+     * this one to commit and then counts its placement (AGENTS.md, Data
+     * integrity). Order: foster home, then animal.
      */
     public function create(string $fosterHomeId, FosterPlacementDTO $dto): AnimalFosterHome
     {
         return DB::transaction(function () use ($fosterHomeId, $dto) {
-            $fosterHome = $this->fosterHome($fosterHomeId);
+            $fosterHome = $this->fosterHome($fosterHomeId, lock: true);
+            $this->lockAnimal($dto->animal_id);
 
             $this->assertNoOpenStay($dto->animal_id);
             $this->assertCapacity($fosterHome);
@@ -186,13 +193,26 @@ class FosterPlacementService
     }
 
     /**
-     * Resolve the parent foster home scoped to the authenticated user's org, so
-     * a tenant can only ever reach placements on its own foster homes.
+     * Serialize placement creation per animal, so two foster homes (or a
+     * foster home and a kennel, which locks the same row) can't both take the
+     * same animal.
      */
-    private function fosterHome(string $fosterHomeId): FosterHome
+    private function lockAnimal(int $animalId): void
+    {
+        Animal::query()->whereKey($animalId)->lockForUpdate()->first();
+    }
+
+    /**
+     * Resolve the parent foster home scoped to the authenticated user's org, so
+     * a tenant can only ever reach placements on its own foster homes. With
+     * `$lock`, the row is held until the transaction ends — use it when the
+     * home's capacity decides the write.
+     */
+    private function fosterHome(string $fosterHomeId, bool $lock = false): FosterHome
     {
         return FosterHome::query()
             ->where('organization_id', $this->organizationId())
+            ->when($lock, fn ($query) => $query->lockForUpdate())
             ->findOrFail($fosterHomeId);
     }
 

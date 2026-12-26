@@ -44,11 +44,17 @@ class KennelStayService
      * Open a stay. Enforces the kennel invariants (kennels.md): the kennel is
      * in service and has room, and the animal is at the shelter with no other
      * open kennel or foster stay.
+     *
+     * The kennel row and the animal row are locked before the checks, so a
+     * concurrent request for the same kennel or the same animal waits for
+     * this one to commit and then counts its stay (AGENTS.md, Data
+     * integrity). Order: kennel, then animal.
      */
     public function create(string $kennelId, KennelStayDTO $dto): AnimalKennelStay
     {
         return DB::transaction(function () use ($kennelId, $dto) {
-            $kennel = $this->kennel($kennelId);
+            $kennel = $this->kennel($kennelId, lock: true);
+            $this->lockAnimal($dto->animal_id);
 
             $this->assertKennelInService($kennel);
             $this->assertCapacity($kennel);
@@ -107,11 +113,15 @@ class KennelStayService
      * Move the animal to another kennel: close the current stay and open a new
      * one on the same date, in one transaction (kennels.md: every move creates
      * a new record; old stays are never reopened).
+     *
+     * Locks the stay being moved (two transfers of the same stay can't both
+     * see it open) and then the target kennel (its capacity check can't race
+     * a concurrent create or transfer into it).
      */
     public function transfer(string $kennelId, string $id, int $targetKennelId, string $date, ?string $notes = null): AnimalKennelStay
     {
         return DB::transaction(function () use ($kennelId, $id, $targetKennelId, $date, $notes) {
-            $stay = $this->kennel($kennelId)->stays()->findOrFail($id);
+            $stay = $this->kennel($kennelId)->stays()->lockForUpdate()->findOrFail($id);
 
             $this->assertOpen($stay);
 
@@ -127,7 +137,7 @@ class KennelStayService
                 ]);
             }
 
-            $target = $this->kennel((string) $targetKennelId);
+            $target = $this->kennel((string) $targetKennelId, lock: true);
 
             $this->assertKennelInService($target);
             $this->assertCapacity($target);
@@ -238,13 +248,25 @@ class KennelStayService
     }
 
     /**
-     * Resolve the parent kennel scoped to the authenticated user's org, so a
-     * tenant can only ever reach stays on its own kennels.
+     * Serialize stay creation per animal, so two kennels (or a kennel and a
+     * foster home, which locks the same row) can't both take the same animal.
      */
-    private function kennel(string $kennelId): Kennel
+    private function lockAnimal(int $animalId): void
+    {
+        Animal::query()->whereKey($animalId)->lockForUpdate()->first();
+    }
+
+    /**
+     * Resolve the parent kennel scoped to the authenticated user's org, so a
+     * tenant can only ever reach stays on its own kennels. With `$lock`, the
+     * row is held until the transaction ends — use it when the kennel's
+     * capacity decides the write.
+     */
+    private function kennel(string $kennelId, bool $lock = false): Kennel
     {
         return Kennel::query()
             ->where('organization_id', $this->organizationId())
+            ->when($lock, fn ($query) => $query->lockForUpdate())
             ->findOrFail($kennelId);
     }
 
