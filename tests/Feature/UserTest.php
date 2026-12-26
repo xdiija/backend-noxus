@@ -136,6 +136,20 @@ class UserTest extends TestCase
             ->assertJsonPath('data.status.id', 1);
     }
 
+    #[TestDox('STS-03 a troca de status do usuário responde 200 com o UserResource, igual ao show')]
+    public function test_sts_03_user_change_status_returns_the_user_resource(): void
+    {
+        $user = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $response = $this->actingAs($this->admin, 'api')
+            ->putJson("/api/users/{$user->id}/status")
+            ->assertOk()
+            ->assertJsonPath('data.status', ['id' => 2, 'name' => 'Inativo']);
+
+        $show = $this->actingAs($this->admin, 'api')->getJson("/api/users/{$user->id}");
+        $this->assertSame($show->json(), $response->json());
+    }
+
     #[TestDox('STS-04 o toggle do usuário grava 2 quando estava 1 e 1 quando estava 2')]
     public function test_sts_04_user_toggle_flips_between_active_and_inactive(): void
     {
