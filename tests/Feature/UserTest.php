@@ -190,7 +190,8 @@ class UserTest extends TestCase
                 'new_password' => 'nova-senha',
             ])
             ->assertUnprocessable()
-            ->assertJson(['errors' => ['old_password' => 'Senha antiga incorreta!']]);
+            // nxb-92 (ERR-05): formato padrão do 422, mensagens em lista.
+            ->assertJson(['errors' => ['old_password' => ['Senha antiga incorreta!']]]);
 
         $this->assertTrue(Hash::check('secret123', $this->admin->fresh()->password));
     }
@@ -205,7 +206,36 @@ class UserTest extends TestCase
                 'new_password' => 'nova-senha',
             ])
             ->assertUnprocessable()
-            ->assertJson(['errors' => ['id' => 'ID diferente do usuário logado!']]);
+            // nxb-92 (ERR-05): formato padrão do 422, mensagens em lista.
+            ->assertJson(['errors' => ['id' => ['ID diferente do usuário logado!']]]);
+    }
+
+    #[TestDox('ERR-05 trocar a senha de outro id responde 422 com message e errors.id em lista')]
+    public function test_err_05_password_change_for_another_id_uses_the_standard_422(): void
+    {
+        $other = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $this->actingAs($this->admin, 'api')
+            ->putJson("/api/users/{$other->id}/change-password", [
+                'old_password' => 'secret123',
+                'new_password' => 'nova-senha',
+            ])
+            ->assertUnprocessable()
+            ->assertExactJson([
+                'message' => 'Erro na validação dos dados.',
+                'errors' => ['id' => ['ID diferente do usuário logado!']],
+            ]);
+    }
+
+    #[TestDox('ERR-02 usuário sem a permissão da rota recebe 403 com message e sem error')]
+    public function test_err_02_forbidden_returns_message_only(): void
+    {
+        $regular = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $this->actingAs($regular, 'api')
+            ->getJson('/api/users')
+            ->assertForbidden()
+            ->assertExactJson(['message' => 'Usuário sem permissão para acessar este recurso!']);
     }
 
     public function test_change_password_requires_both_fields(): void

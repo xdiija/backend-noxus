@@ -38,7 +38,8 @@ class CheckPermissionsTest extends TestCase
         $this->assertFalse($this->nextCalled, 'o controller não pode ser executado');
         $this->assertSame(403, $response->getStatusCode());
         $this->assertSame(
-            ['error' => 'Usuário sem permissão para acessar este recurso!'],
+            // nxb-92 (ERR-02): `error` virou `message`.
+            ['message' => 'Usuário sem permissão para acessar este recurso!'],
             $response->getData(true)
         );
     }

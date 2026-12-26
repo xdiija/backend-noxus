@@ -30,11 +30,11 @@ class AuthController extends Controller
         $credentials = request(['email', 'password']);
 
         if (! $token = auth()->attempt($credentials)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+            return response()->json(['message' => 'Email ou senha incorretos.'], 401);
         }
 
         if (auth()->user()->status != Status::ACTIVE->value) {
-            return response()->json(['error' => 'inactive_user', 'message' => 'Usuário inativo.'], 401);
+            return response()->json(['message' => 'Usuário inativo.', 'code' => 'inactive_user'], 401);
         }
 
         $authUser = auth()->user();

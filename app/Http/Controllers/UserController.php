@@ -11,6 +11,7 @@ use App\Http\Requests\User\StoreUpdateUserRequestRequest;
 use App\Http\Resources\UserResource;
 use App\Services\UserService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @OA\Info(title="Documentação Noxus API", version="1.0")
@@ -65,9 +66,8 @@ class UserController extends Controller
                 $this->userService->changePassword($id, $request->validated())
             );
         } catch (InvalidPasswordChangeException $e) {
-            return response()->json([
-                'errors' => [$e->field => $e->getMessage()],
-            ], 422);
+            // O Handler renderiza no formato padrão do 422 (ERR-05).
+            throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
     }
 

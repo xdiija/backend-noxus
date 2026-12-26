@@ -13,7 +13,7 @@
   Where: `app/Http/Requests/Volunteer/StoreUpdateVolunteerRequest.php`, `tests/Feature/VolunteerTest.php`
 - [x] **S3** Resposta do status de animal, regressão de users/roles/menus e a regra sem números soltos - STS-02, STS-03, STS-05
   Where: `app/Http/Controllers/AnimalController.php`, `app/Models/User.php:96`, `tests/Unit/StatusLiteralsTest.php`, `tests/Feature/{Animal,User,Role,Menu}Test.php`
-- [ ] **S4** `message` no 403, no login e na troca de senha - ERR-02, ERR-03, ERR-04, ERR-05
+- [x] **S4** `message` no 403, no login e na troca de senha - ERR-02, ERR-03, ERR-04, ERR-05
   Where: `app/Http/Middleware/CheckPermissions.php`, `app/Http/Controllers/AuthController.php`, `app/Http/Controllers/UserController.php`, `tests/Feature/AuthTest.php`, `tests/Unit/Middleware/CheckPermissionsTest.php` (expectativas `error` → `message`)
 - [ ] **S5** `Handler` com 401, 404 e 500 genéricos, e a regressão do 422 e da regra de negócio - ERR-01, ERR-06, ERR-07, ERR-08, ERR-09, ERR-10
   Where: `app/Exceptions/Handler.php`, `tests/Feature/ApiJsonResponsesTest.php`
