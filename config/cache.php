@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
-
 return [
 
     /*
@@ -105,6 +103,6 @@ return [
     |
     */
 
-    'prefix' => env('CACHE_PREFIX') . "_",
+    'prefix' => env('CACHE_PREFIX').'_',
 
 ];

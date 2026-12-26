@@ -27,7 +27,7 @@ class MenuResource extends JsonResource
             ],
             'children' => MenuResource::collection($this->whenLoaded('children')),
             'updated_at' => DateHelper::toBR($this->updated_at),
-            'created_at' => DateHelper::toBR($this->created_at)
+            'created_at' => DateHelper::toBR($this->created_at),
         ];
 
         return $menuArray;

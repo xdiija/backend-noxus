@@ -17,12 +17,12 @@ return new class extends Migration
         // 2. Backfill the seeded menus on pre-existing databases.
         $keys = [
             'Administrativo' => 'administrative',
-            'Usuários'       => 'users',
-            'Perfis'         => 'roles',
-            'Menus'          => 'menus',
-            'Comercial'      => 'commercial',
-            'Clientes'       => 'customers',
-            'Fornecedores'   => 'suppliers',
+            'Usuários' => 'users',
+            'Perfis' => 'roles',
+            'Menus' => 'menus',
+            'Comercial' => 'commercial',
+            'Clientes' => 'customers',
+            'Fornecedores' => 'suppliers',
         ];
 
         foreach ($keys as $name => $key) {

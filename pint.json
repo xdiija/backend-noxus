@@ -1,0 +1,10 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        ".docker",
+        "storage",
+        "bootstrap/cache",
+        "node_modules",
+        "k6"
+    ]
+}
