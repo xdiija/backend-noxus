@@ -2,8 +2,14 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -74,5 +80,58 @@ class Handler extends ExceptionHandler
         }
 
         return parent::render($request, $exception);
+    }
+
+    /**
+     * 401 sem token (ERR-06). Fora da API mantém o redirect do Laravel.
+     */
+    protected function unauthenticated($request, AuthenticationException $exception)
+    {
+        return $this->shouldReturnJson($request, $exception)
+            ? response()->json(['message' => 'Não autenticado.'], 401)
+            : parent::unauthenticated($request, $exception);
+    }
+
+    /**
+     * Corpo JSON de todo erro que o Laravel renderiza sozinho (só roda quando
+     * shouldReturnJson é verdadeiro). Erro HTTP: só `message`, em PT-BR quando
+     * o texto é o padrão do framework (ERR-07, ERR-10). Qualquer outra
+     * exceção: mensagem genérica sem detalhe (ERR-08), salvo em debug, onde o
+     * Laravel mostra os detalhes para depurar.
+     */
+    protected function convertExceptionToArray(Throwable $e)
+    {
+        if (! $this->isHttpException($e)) {
+            return config('app.debug')
+                ? parent::convertExceptionToArray($e)
+                : ['message' => 'Erro interno do servidor.'];
+        }
+
+        if (! $this->hasFrameworkMessage($e)) {
+            return ['message' => $e->getMessage()];
+        }
+
+        return ['message' => match ($e->getStatusCode()) {
+            404 => 'Recurso não encontrado.',
+            405 => 'Método não permitido.',
+            429 => 'Muitas requisições. Tente novamente em instantes.',
+            default => 'Erro na requisição.',
+        }];
+    }
+
+    /**
+     * A mensagem veio do framework (vazia, rota/registro inexistente, método,
+     * throttle, policy sem texto), não de um `abort(4xx, 'texto')` do código.
+     */
+    private function hasFrameworkMessage(HttpExceptionInterface $e): bool
+    {
+        $message = $e->getMessage();
+
+        return $message === ''
+            || $e instanceof MethodNotAllowedHttpException
+            || $e instanceof ThrottleRequestsException
+            || ($e instanceof NotFoundHttpException
+                && ($e->getPrevious() instanceof ModelNotFoundException || str_starts_with($message, 'The route ')))
+            || $message === 'This action is unauthorized.';
     }
 }

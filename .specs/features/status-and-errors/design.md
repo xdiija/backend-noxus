@@ -86,7 +86,7 @@ flowchart TD
 
 ### Erros
 
-- `app/Exceptions/Handler.php`: ramos novos de 401, 404 e 500, na ordem do fluxograma. Eles só rodam quando `$this->shouldReturnJson($request, $exception)` é verdadeiro (rotas `api/*` ou cliente que pede JSON); fora disso tudo vai para `parent::render`, e o redirect web do 401 e as páginas de erro web não mudam.
+- `app/Exceptions/Handler.php`: sobrescreve `unauthenticated()` (401, ERR-06) e `convertExceptionToArray()` (404, 405, 429, outros HTTP e 500; ERR-07, ERR-08, ERR-10). O Laravel só chama os dois no caminho JSON, depois do `prepareException` (que já transforma `ModelNotFoundException` em `NotFoundHttpException` e `AuthorizationException` em 403); o fluxograma descreve o resultado. Eles só valem quando `$this->shouldReturnJson($request, $exception)` é verdadeiro (rotas `api/*` ou cliente que pede JSON); fora disso tudo vai para `parent::render`, e o redirect web do 401 e as páginas de erro web não mudam.
 - `app/Http/Middleware/CheckPermissions.php:17`: `error` → `message` (ERR-02).
 - `app/Http/Controllers/AuthController.php:33,37`: `{message: "Email ou senha incorretos."}` e `{message: "Usuário inativo.", code: "inactive_user"}` (ERR-03, ERR-04).
 - `app/Http/Controllers/UserController.php:67`: o `catch` relança `ValidationException::withMessages([$e->field => $e->getMessage()])` (ERR-05). O mesmo vale para `old_password`, que passa ao formato padrão junto.
