@@ -1,6 +1,6 @@
 # status-and-errors proofs
 
-**HEAD**: 012625c
+**HEAD**: 577e888
 **Tree**: clean
 **Shell**: /usr/bin/bash -o pipefail
 **Result**: 21 pass, 0 fail
