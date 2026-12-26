@@ -20,7 +20,7 @@
 | Middleware, helper, regra arquitetural | unit (PHPUnit) | todos os ramos | `tests/Unit/` | `docker compose exec -T app php vendor/bin/phpunit <file>` |
 | Migration de dados | feature | cada valor antes/depois, `up` e `down` | `tests/Feature/` | idem |
 
-- Teste com requisito: método `test_<ID com _>_<descrição>` (ex.: `test_ERR_02_...`) e atributo `#[TestDox('ERR-02 ...')]`, para o `--testdox` imprimir o ID.
+- Teste com requisito: método `test_<id em minúsculas, com _>_<descrição>` (ex.: `test_err_02_...`; o Pint exige minúsculas) e atributo `#[TestDox('ERR-02 ...')]`, para o `--testdox` imprimir o ID.
 - Todo comando roda no container `app` (`docker compose up -d`). Com o ambiente de carga ligado o PHPUnit recusa rodar: `scripts/loadtest-env.sh down` antes.
 
 ## Handoff

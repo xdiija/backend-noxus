@@ -1,13 +1,13 @@
 # Status e erros padronizados Tasks
 
 **Approved**: 2026-12-26 - user: "criar o ERR-10 com esses textos, aprovo as fatias"
-**Slice gate**: `docker compose exec -T app php vendor/bin/phpunit --testdox --filter '/test_(STS|VOL|ERR)_[0-9]+/'`
-**Run all**: `docker compose exec -T app php vendor/bin/phpunit --testdox --filter '/test_(STS|VOL|ERR)_[0-9]+/'`
+**Slice gate**: `docker compose exec -T app php vendor/bin/phpunit --testdox --filter '/test_(sts|vol|err)_[0-9]+/'`
+**Run all**: `docker compose exec -T app php vendor/bin/phpunit --testdox --filter '/test_(sts|vol|err)_[0-9]+/'`
 **Build**: `docker compose exec -T app ./vendor/bin/pint --test; docker compose exec -T app php vendor/bin/phpunit`
 
 ## Slices
 
-- [ ] **S1** Toggle do voluntário pelo enum, com a migration de dados e o Resource na resposta - STS-01, STS-04, VOL-01, VOL-02
+- [x] **S1** Toggle do voluntário pelo enum, com a migration de dados e o Resource na resposta - STS-01, STS-04, VOL-01, VOL-02
   Where: `app/Services/VolunteerService.php`, `app/Http/Controllers/VolunteerController.php`, `app/Services/UserService.php`, migration `2026_12_26_000001_convert_volunteer_inactive_status`, `database/seeders/VolunteersTableSeeder.php`, `tests/Feature/VolunteerTest.php` (expectativa `0` → `2`), `tests/Feature/VolunteerStatusMigrationTest.php`
 - [ ] **S2** Validação e leitura do status do voluntário - VOL-03, VOL-04
   Where: `app/Http/Requests/Volunteer/StoreUpdateVolunteerRequest.php`, `tests/Feature/VolunteerTest.php`

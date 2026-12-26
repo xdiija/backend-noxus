@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\DTOs\Volunteer\VolunteerDTO;
+use App\Enums\Status;
 use App\Models\Volunteer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,7 +65,9 @@ class VolunteerService
     public function changeStatus(string $id): Volunteer
     {
         $volunteer = $this->scoped()->findOrFail($id);
-        $volunteer->status = $volunteer->status === 1 ? 0 : 1;
+        $volunteer->status = $volunteer->status === Status::ACTIVE->value
+            ? Status::INACTIVE->value
+            : Status::ACTIVE->value;
         $volunteer->save();
 
         return $volunteer;

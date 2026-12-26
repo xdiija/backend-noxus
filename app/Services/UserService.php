@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\DTOs\User\CreateUserDTO;
 use App\DTOs\User\UpdateUserDTO;
+use App\Enums\Status;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\User\InvalidPasswordChangeException;
 use App\Models\Role;
@@ -63,7 +64,9 @@ class UserService
         }
 
         $user = $this->visibleQuery()->findOrFail($id);
-        $user->status = $user->status === 1 ? 2 : 1;
+        $user->status = $user->status === Status::ACTIVE->value
+            ? Status::INACTIVE->value
+            : Status::ACTIVE->value;
         $user->save();
 
         return $user;

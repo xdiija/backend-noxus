@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Concerns\AccessIds;
 use Tests\Concerns\BuildsAccessFixtures;
 use Tests\TestCase;
@@ -133,6 +134,18 @@ class UserTest extends TestCase
             ->putJson("/api/users/{$user->id}/status")
             ->assertOk()
             ->assertJsonPath('data.status.id', 1);
+    }
+
+    #[TestDox('STS-04 o toggle do usuário grava 2 quando estava 1 e 1 quando estava 2')]
+    public function test_sts_04_user_toggle_flips_between_active_and_inactive(): void
+    {
+        $user = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $this->actingAs($this->admin, 'api')->putJson("/api/users/{$user->id}/status")->assertOk();
+        $this->assertSame(2, $user->fresh()->status);
+
+        $this->actingAs($this->admin, 'api')->putJson("/api/users/{$user->id}/status")->assertOk();
+        $this->assertSame(1, $user->fresh()->status);
     }
 
     public function test_user_cannot_change_their_own_status(): void
