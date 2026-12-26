@@ -35,7 +35,7 @@ class VolunteersTableSeeder extends Seeder
                 'phone' => '11982345678',
                 'email' => 'marcos.vieira@example.com',
                 'role' => 'Transporte',
-                'status' => 0,
+                'status' => 2,
             ],
             [
                 'organization_id' => $org1,

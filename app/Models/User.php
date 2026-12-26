@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Status;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -93,7 +94,7 @@ class User extends Authenticatable implements JWTSubject
 
         if ($hasPermission === null) {
             $hasPermission = $this->role()
-                ->where('roles.status', 1)
+                ->where('roles.status', Status::ACTIVE->value)
                 ->join('role_menu', 'roles.id', '=', 'role_menu.role_id')
                 ->join('menus', 'menus.id', '=', 'role_menu.menu_id')
                 ->where('menus.route', '/'.$menuKey)

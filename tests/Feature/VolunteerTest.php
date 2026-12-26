@@ -10,6 +10,7 @@ use Database\Seeders\FosteringMenusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
 /**
@@ -121,7 +122,92 @@ class VolunteerTest extends TestCase
             ->putJson("/api/volunteers/{$volunteer->id}/status")
             ->assertOk();
 
-        $this->assertDatabaseHas('volunteers', ['id' => $volunteer->id, 'status' => 0]);
+        // nxb-92 (Q2): inativo agora é Status::INACTIVE (2), não 0.
+        $this->assertDatabaseHas('volunteers', ['id' => $volunteer->id, 'status' => 2]);
+    }
+
+    #[TestDox('STS-01 a troca de status responde 200 com o VolunteerResource, igual ao show')]
+    public function test_sts_01_change_status_returns_the_volunteer_resource(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $volunteer = $this->makeVolunteer($org, 'João');
+
+        $response = $this->actingAs($admin, 'api')
+            ->putJson("/api/volunteers/{$volunteer->id}/status")
+            ->assertOk()
+            ->assertJsonPath('data.id', $volunteer->id)
+            ->assertJsonPath('data.status', ['id' => 2, 'name' => 'Inativo']);
+
+        $show = $this->actingAs($admin, 'api')->getJson("/api/volunteers/{$volunteer->id}");
+        $this->assertSame($show->json(), $response->json());
+    }
+
+    #[TestDox('STS-04 o toggle do voluntário grava 2 quando estava 1 e 1 quando estava 2')]
+    public function test_sts_04_volunteer_toggle_flips_between_active_and_inactive(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $volunteer = $this->makeVolunteer($org, 'João');
+
+        $this->actingAs($admin, 'api')->putJson("/api/volunteers/{$volunteer->id}/status")->assertOk();
+        $this->assertSame(2, $volunteer->fresh()->status);
+
+        $this->actingAs($admin, 'api')->putJson("/api/volunteers/{$volunteer->id}/status")->assertOk();
+        $this->assertSame(1, $volunteer->fresh()->status);
+    }
+
+    #[TestDox('STS-04 o toggle do voluntário grava 1 quando o status não é 1')]
+    public function test_sts_04_volunteer_toggle_activates_any_non_active_status(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $volunteer = $this->makeVolunteer($org, 'João');
+        DB::table('volunteers')->where('id', $volunteer->id)->update(['status' => 0]);
+
+        $this->actingAs($admin, 'api')->putJson("/api/volunteers/{$volunteer->id}/status")->assertOk();
+        $this->assertSame(1, $volunteer->fresh()->status);
+    }
+
+    #[TestDox('VOL-03 criar ou editar com status fora de 1 e 2 responde 422 com errors.status')]
+    public function test_vol_03_status_other_than_active_or_inactive_is_rejected(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $volunteer = $this->makeVolunteer($org, 'João');
+
+        foreach ([0, 3, 'abc'] as $status) {
+            $this->actingAs($admin, 'api')
+                ->postJson('/api/volunteers', ['name' => 'Ana', 'status' => $status])
+                ->assertStatus(422)
+                ->assertJsonPath('errors.status', ['O status é inválido.']);
+
+            $this->actingAs($admin, 'api')
+                ->putJson("/api/volunteers/{$volunteer->id}", ['name' => 'João', 'status' => $status])
+                ->assertStatus(422)
+                ->assertJsonPath('errors.status', ['O status é inválido.']);
+        }
+
+        foreach ([1, 2] as $status) {
+            $this->actingAs($admin, 'api')
+                ->putJson("/api/volunteers/{$volunteer->id}", ['name' => 'João', 'status' => $status])
+                ->assertOk()
+                ->assertJsonPath('data.status.id', $status);
+        }
+    }
+
+    #[TestDox('VOL-04 um voluntário inativo é lido com status {id: 2, name: Inativo}')]
+    public function test_vol_04_inactive_volunteer_reads_as_inativo(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $volunteer = $this->makeVolunteer($org, 'João');
+        $volunteer->update(['status' => 2]);
+
+        $this->actingAs($admin, 'api')
+            ->getJson("/api/volunteers/{$volunteer->id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', ['id' => 2, 'name' => 'Inativo']);
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/volunteers')
+            ->assertOk()
+            ->assertJsonPath('data.0.status', ['id' => 2, 'name' => 'Inativo']);
     }
 
     public function test_destroy_soft_deletes_volunteer(): void

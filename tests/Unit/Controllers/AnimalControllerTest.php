@@ -97,12 +97,15 @@ class AnimalControllerTest extends TestCase
             ['notes', null, 'Foi para lar temporário'],
         ]);
 
+        $animal = new Animal(['name' => 'Rex']);
         $this->service->shouldReceive('changeStatus')->once()->with('5', 3, 'Foi para lar temporário');
+        // nxb-92 (STS-02): a resposta passa a ser o AnimalResource relido pelo find().
+        $this->service->shouldReceive('find')->once()->with('5')->andReturn($animal);
 
         $response = $this->controller->changeStatus($request, '5');
 
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame(['message' => 'Status atualizado com sucesso'], $response->getData(true));
+        $this->assertInstanceOf(AnimalResource::class, $response);
+        $this->assertSame($animal, $response->resource);
     }
 
     private function animalRequest(): StoreUpdateAnimalRequest

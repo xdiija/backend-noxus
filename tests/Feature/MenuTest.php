@@ -6,6 +6,7 @@ use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Concerns\AccessIds;
 use Tests\Concerns\BuildsAccessFixtures;
 use Tests\TestCase;
@@ -172,6 +173,20 @@ class MenuTest extends TestCase
 
         $this->actingAs($this->noxus, 'api')->putJson($url)->assertOk()->assertJsonPath('data.status.id', 2);
         $this->actingAs($this->noxus, 'api')->putJson($url)->assertOk()->assertJsonPath('data.status.id', 1);
+    }
+
+    #[TestDox('STS-03 a troca de status do menu responde 200 com o MenuResource, igual ao show')]
+    public function test_sts_03_menu_change_status_returns_the_menu_resource(): void
+    {
+        $id = AccessIds::ANIMALS_MENU;
+
+        $response = $this->actingAs($this->noxus, 'api')
+            ->putJson("/api/menus/{$id}/status")
+            ->assertOk()
+            ->assertJsonPath('data.status', ['id' => 2, 'name' => 'Inativo']);
+
+        $show = $this->actingAs($this->noxus, 'api')->getJson("/api/menus/{$id}");
+        $this->assertSame($show->json(), $response->json());
     }
 
     public function test_destroy_removes_the_menu_and_its_permissions(): void

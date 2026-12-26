@@ -105,7 +105,8 @@ class AnimalController extends Controller
             $request->input('notes'),
         );
 
-        return response()->json(['message' => 'Status atualizado com sucesso']);
+        // Relê pelo find() para a resposta ser igual à do show (STS-02).
+        return new AnimalResource($this->animalService->find($id));
     }
 
     public function destroy(string $id)

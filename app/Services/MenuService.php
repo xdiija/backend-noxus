@@ -119,7 +119,8 @@ class MenuService
             : Status::ACTIVE->value;
         $menu->save();
 
-        return $menu;
+        // Mesmas relações do find(), para a resposta ser igual à do show (STS-03).
+        return $this->find($id);
     }
 
     public function delete(string $id): void

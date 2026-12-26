@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Concerns\AccessIds;
 use Tests\Concerns\BuildsAccessFixtures;
 use Tests\TestCase;
@@ -135,6 +136,32 @@ class UserTest extends TestCase
             ->assertJsonPath('data.status.id', 1);
     }
 
+    #[TestDox('STS-03 a troca de status do usuário responde 200 com o UserResource, igual ao show')]
+    public function test_sts_03_user_change_status_returns_the_user_resource(): void
+    {
+        $user = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $response = $this->actingAs($this->admin, 'api')
+            ->putJson("/api/users/{$user->id}/status")
+            ->assertOk()
+            ->assertJsonPath('data.status', ['id' => 2, 'name' => 'Inativo']);
+
+        $show = $this->actingAs($this->admin, 'api')->getJson("/api/users/{$user->id}");
+        $this->assertSame($show->json(), $response->json());
+    }
+
+    #[TestDox('STS-04 o toggle do usuário grava 2 quando estava 1 e 1 quando estava 2')]
+    public function test_sts_04_user_toggle_flips_between_active_and_inactive(): void
+    {
+        $user = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $this->actingAs($this->admin, 'api')->putJson("/api/users/{$user->id}/status")->assertOk();
+        $this->assertSame(2, $user->fresh()->status);
+
+        $this->actingAs($this->admin, 'api')->putJson("/api/users/{$user->id}/status")->assertOk();
+        $this->assertSame(1, $user->fresh()->status);
+    }
+
     public function test_user_cannot_change_their_own_status(): void
     {
         $this->actingAs($this->admin, 'api')
@@ -163,7 +190,8 @@ class UserTest extends TestCase
                 'new_password' => 'nova-senha',
             ])
             ->assertUnprocessable()
-            ->assertJson(['errors' => ['old_password' => 'Senha antiga incorreta!']]);
+            // nxb-92 (ERR-05): formato padrão do 422, mensagens em lista.
+            ->assertJson(['errors' => ['old_password' => ['Senha antiga incorreta!']]]);
 
         $this->assertTrue(Hash::check('secret123', $this->admin->fresh()->password));
     }
@@ -178,7 +206,36 @@ class UserTest extends TestCase
                 'new_password' => 'nova-senha',
             ])
             ->assertUnprocessable()
-            ->assertJson(['errors' => ['id' => 'ID diferente do usuário logado!']]);
+            // nxb-92 (ERR-05): formato padrão do 422, mensagens em lista.
+            ->assertJson(['errors' => ['id' => ['ID diferente do usuário logado!']]]);
+    }
+
+    #[TestDox('ERR-05 trocar a senha de outro id responde 422 com message e errors.id em lista')]
+    public function test_err_05_password_change_for_another_id_uses_the_standard_422(): void
+    {
+        $other = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $this->actingAs($this->admin, 'api')
+            ->putJson("/api/users/{$other->id}/change-password", [
+                'old_password' => 'secret123',
+                'new_password' => 'nova-senha',
+            ])
+            ->assertUnprocessable()
+            ->assertExactJson([
+                'message' => 'Erro na validação dos dados.',
+                'errors' => ['id' => ['ID diferente do usuário logado!']],
+            ]);
+    }
+
+    #[TestDox('ERR-02 usuário sem a permissão da rota recebe 403 com message e sem error')]
+    public function test_err_02_forbidden_returns_message_only(): void
+    {
+        $regular = $this->makeUser(AccessIds::REGULAR_ROLE, $this->org);
+
+        $this->actingAs($regular, 'api')
+            ->getJson('/api/users')
+            ->assertForbidden()
+            ->assertExactJson(['message' => 'Usuário sem permissão para acessar este recurso!']);
     }
 
     public function test_change_password_requires_both_fields(): void

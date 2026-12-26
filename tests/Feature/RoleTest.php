@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\RoleService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Concerns\AccessIds;
 use Tests\Concerns\BuildsAccessFixtures;
 use Tests\TestCase;
@@ -169,6 +170,20 @@ class RoleTest extends TestCase
             ->putJson("/api/roles/{$role->id}/status")
             ->assertOk()
             ->assertJsonPath('data.status.id', 1);
+    }
+
+    #[TestDox('STS-03 a troca de status do perfil responde 200 com o RoleResource, igual ao show')]
+    public function test_sts_03_role_change_status_returns_the_role_resource(): void
+    {
+        $role = Role::create(['name' => 'Temporário', 'status' => 1]);
+
+        $response = $this->actingAs($this->noxus, 'api')
+            ->putJson("/api/roles/{$role->id}/status")
+            ->assertOk()
+            ->assertJsonPath('data.status', ['id' => 2, 'name' => 'Inativo']);
+
+        $show = $this->actingAs($this->noxus, 'api')->getJson("/api/roles/{$role->id}");
+        $this->assertSame($show->json(), $response->json());
     }
 
     public function test_role_with_users_cannot_be_deactivated(): void

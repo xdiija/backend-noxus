@@ -15,7 +15,7 @@ class CheckPermissions
 
         if (! $isNoxusUser && ! $hasPermission) {
             return response()->json([
-                'error' => 'Usuário sem permissão para acessar este recurso!',
+                'message' => 'Usuário sem permissão para acessar este recurso!',
             ], 403);
         }
 

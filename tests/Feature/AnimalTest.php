@@ -14,6 +14,7 @@ use Database\Seeders\SpeciesTableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
 /**
@@ -224,6 +225,23 @@ class AnimalTest extends TestCase
             'new_status_id' => $newStatus,
             'notes' => 'Adoção concluída',
         ]);
+    }
+
+    #[TestDox('STS-02 a troca de status do animal responde 200 com o AnimalResource, com o status enviado')]
+    public function test_sts_02_change_status_returns_the_animal_resource(): void
+    {
+        [, $admin] = $this->orgWithAdmin();
+        $animal = $this->makeAnimal($this->orgOf($admin), 'Rex');
+        $newStatus = $this->statusId('Adotado');
+
+        $response = $this->actingAs($admin, 'api')
+            ->putJson("/api/animals/{$animal->id}/status", ['status_id' => $newStatus])
+            ->assertOk()
+            ->assertJsonPath('data.id', $animal->id)
+            ->assertJsonPath('data.status.id', $newStatus);
+
+        $show = $this->actingAs($admin, 'api')->getJson("/api/animals/{$animal->id}");
+        $this->assertSame($show->json(), $response->json());
     }
 
     public function test_status_history_index_lists_transitions_newest_first(): void

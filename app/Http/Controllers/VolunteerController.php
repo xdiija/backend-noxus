@@ -50,9 +50,7 @@ class VolunteerController extends Controller
 
     public function changeStatus(string $id)
     {
-        $this->volunteerService->changeStatus($id);
-
-        return response()->json(['message' => 'Status atualizado com sucesso']);
+        return new VolunteerResource($this->volunteerService->changeStatus($id));
     }
 
     public function destroy(string $id)

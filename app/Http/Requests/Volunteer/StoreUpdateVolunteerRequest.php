@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Volunteer;
 
+use App\Enums\Status;
 use App\Helpers\PhoneHelper;
 use App\Rules\PhoneRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreUpdateVolunteerRequest extends FormRequest
 {
@@ -20,7 +22,7 @@ class StoreUpdateVolunteerRequest extends FormRequest
             'phone' => ['nullable', new PhoneRule],
             'email' => ['nullable', 'email', 'max:255'],
             'role' => ['nullable', 'string', 'max:255'],
-            'status' => ['required', 'boolean'],
+            'status' => ['required', 'integer', Rule::in([Status::ACTIVE->value, Status::INACTIVE->value])],
         ];
     }
 
@@ -41,7 +43,8 @@ class StoreUpdateVolunteerRequest extends FormRequest
             'email.max' => 'O email não pode ter mais de 255 caracteres.',
             'role.max' => 'A função não pode ter mais de 255 caracteres.',
             'status.required' => 'O status é obrigatório.',
-            'status.boolean' => 'O status é inválido.',
+            'status.integer' => 'O status é inválido.',
+            'status.in' => 'O status é inválido.',
         ];
     }
 }

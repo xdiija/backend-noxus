@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Concerns\BuildsAccessFixtures;
 use Tests\TestCase;
 
@@ -54,7 +55,31 @@ class AuthTest extends TestCase
 
         $this->login('ana@example.com', 'senha-errada')
             ->assertUnauthorized()
-            ->assertJson(['error' => 'Unauthorized'])
+            // nxb-92 (ERR-03): `error` virou `message`.
+            ->assertExactJson(['message' => 'Email ou senha incorretos.'])
+            ->assertCookieMissing('token');
+    }
+
+    #[TestDox('ERR-03 login com senha errada ou email desconhecido responde 401 com message e sem error')]
+    public function test_err_03_wrong_credentials_return_message_only(): void
+    {
+        $this->makeUser(Role::ADMIN_ROLE, attributes: ['email' => 'ana@example.com']);
+
+        foreach ([['ana@example.com', 'senha-errada'], ['ninguem@example.com', 'secret123']] as [$email, $password]) {
+            $this->login($email, $password)
+                ->assertUnauthorized()
+                ->assertExactJson(['message' => 'Email ou senha incorretos.']);
+        }
+    }
+
+    #[TestDox('ERR-04 login de usuário inativo responde 401 com message, code inactive_user e sem error')]
+    public function test_err_04_inactive_user_gets_message_and_code(): void
+    {
+        $this->makeUser(Role::ADMIN_ROLE, attributes: ['email' => 'ana@example.com', 'status' => 2]);
+
+        $this->login('ana@example.com', 'secret123')
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'Usuário inativo.', 'code' => 'inactive_user'])
             ->assertCookieMissing('token');
     }
 
@@ -69,7 +94,8 @@ class AuthTest extends TestCase
 
         $this->login('ana@example.com', 'secret123')
             ->assertUnauthorized()
-            ->assertJson(['error' => 'inactive_user', 'message' => 'Usuário inativo.']);
+            // nxb-92 (ERR-04): `error` virou `code`.
+            ->assertExactJson(['message' => 'Usuário inativo.', 'code' => 'inactive_user']);
     }
 
     public function test_me_returns_the_authenticated_user_with_a_bearer_token(): void
