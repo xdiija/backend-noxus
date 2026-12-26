@@ -166,6 +166,50 @@ class VolunteerTest extends TestCase
         $this->assertSame(1, $volunteer->fresh()->status);
     }
 
+    #[TestDox('VOL-03 criar ou editar com status fora de 1 e 2 responde 422 com errors.status')]
+    public function test_vol_03_status_other_than_active_or_inactive_is_rejected(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $volunteer = $this->makeVolunteer($org, 'João');
+
+        foreach ([0, 3, 'abc'] as $status) {
+            $this->actingAs($admin, 'api')
+                ->postJson('/api/volunteers', ['name' => 'Ana', 'status' => $status])
+                ->assertStatus(422)
+                ->assertJsonPath('errors.status', ['O status é inválido.']);
+
+            $this->actingAs($admin, 'api')
+                ->putJson("/api/volunteers/{$volunteer->id}", ['name' => 'João', 'status' => $status])
+                ->assertStatus(422)
+                ->assertJsonPath('errors.status', ['O status é inválido.']);
+        }
+
+        foreach ([1, 2] as $status) {
+            $this->actingAs($admin, 'api')
+                ->putJson("/api/volunteers/{$volunteer->id}", ['name' => 'João', 'status' => $status])
+                ->assertOk()
+                ->assertJsonPath('data.status.id', $status);
+        }
+    }
+
+    #[TestDox('VOL-04 um voluntário inativo é lido com status {id: 2, name: Inativo}')]
+    public function test_vol_04_inactive_volunteer_reads_as_inativo(): void
+    {
+        [$org, $admin] = $this->orgWithAdmin();
+        $volunteer = $this->makeVolunteer($org, 'João');
+        $volunteer->update(['status' => 2]);
+
+        $this->actingAs($admin, 'api')
+            ->getJson("/api/volunteers/{$volunteer->id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', ['id' => 2, 'name' => 'Inativo']);
+
+        $this->actingAs($admin, 'api')
+            ->getJson('/api/volunteers')
+            ->assertOk()
+            ->assertJsonPath('data.0.status', ['id' => 2, 'name' => 'Inativo']);
+    }
+
     public function test_destroy_soft_deletes_volunteer(): void
     {
         [$org, $admin] = $this->orgWithAdmin();
